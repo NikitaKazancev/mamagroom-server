@@ -3,6 +3,6 @@ import { defineConfig } from 'prisma/config'
 
 export default defineConfig({
 	schema: 'prisma/schema',
-	migrations: { path: 'prisma/migrations' },
+	migrations: { path: 'prisma/migrations', seed: 'node prisma/seed.cjs' },
 	datasource: { url: process.env.DATABASE_MAIN_URL },
 })
