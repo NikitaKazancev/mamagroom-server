@@ -1,4 +1,3 @@
-import { CacheInterceptor } from '@nestjs/cache-manager'
 import {
 	Body,
 	Controller,
@@ -8,7 +7,6 @@ import {
 	Post,
 	Put,
 	Query,
-	UseInterceptors,
 } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { OptionalParseBoolPipe } from 'src/pipes/optional-parse-bool.pipe'
@@ -17,7 +15,6 @@ import { UserDto } from './user.dto'
 import { UserService } from './user.service'
 
 @Controller('users')
-@UseInterceptors(CacheInterceptor)
 export class UserController {
 	constructor(private readonly service: UserService) {}
 

@@ -1,6 +1,8 @@
-.git
-.github
-.dockerignore
-node_modules
-dist
-static
+*
+!package*.json
+!prisma/
+!prisma.config.ts
+!src/
+!tsconfig*.json
+!nest-cli.json
+!docker-cmd.sh

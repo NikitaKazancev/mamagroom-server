@@ -1,10 +1,7 @@
 datasource db {
    provider = "postgresql"
-   url      = env("DATABASE_MAIN_URL")
 }
 
 generator client {
-   provider        = "prisma-client-js"
-   binaryTargets   = ["native", "debian-openssl-3.0.x"]
-   previewFeatures = ["prismaSchemaFolder", "typedSql"]
+   provider = "prisma-client-js"
 }

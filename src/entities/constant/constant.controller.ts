@@ -1,4 +1,3 @@
-import { CacheInterceptor } from '@nestjs/cache-manager'
 import {
 	Body,
 	Controller,
@@ -7,7 +6,6 @@ import {
 	Post,
 	Put,
 	Query,
-	UseInterceptors,
 } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
@@ -17,7 +15,6 @@ import { ConstantDto } from './constant.dto'
 import { ConstantService } from './constant.service'
 
 @Controller('constants')
-@UseInterceptors(CacheInterceptor)
 export class ConstantController {
 	constructor(private readonly service: ConstantService) {}
 

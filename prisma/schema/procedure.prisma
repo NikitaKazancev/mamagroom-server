@@ -10,7 +10,6 @@ model Procedure {
    isDeleted Boolean  @default(false) @map("is_deleted")
 
    prices          Price[]
-   responsesFromAI ResponseFromAI[]
 
    @@map("procedures")
 }

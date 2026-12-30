@@ -1,4 +1,3 @@
-import { CacheInterceptor } from '@nestjs/cache-manager'
 import {
 	Body,
 	Controller,
@@ -8,8 +7,9 @@ import {
 	Post,
 	Put,
 	Query,
+	UploadedFile,
+	UseInterceptors,
 } from '@nestjs/common'
-import { UploadedFile, UseInterceptors } from '@nestjs/common/decorators'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
 import { SaveFile } from 'src/file/utils/file.interceptors'
@@ -20,7 +20,6 @@ import { ValueDto } from './value.dto'
 import { ValueService } from './value.service'
 
 @Controller('values')
-@UseInterceptors(CacheInterceptor)
 export class ValueController {
 	constructor(private readonly service: ValueService) {}
 

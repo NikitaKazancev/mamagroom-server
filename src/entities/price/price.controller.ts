@@ -1,4 +1,3 @@
-import { CacheInterceptor } from '@nestjs/cache-manager'
 import {
 	Body,
 	Controller,
@@ -8,7 +7,6 @@ import {
 	Post,
 	Put,
 	Query,
-	UseInterceptors,
 } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
@@ -19,7 +17,6 @@ import { PriceDto } from './price.dto'
 import { PriceService } from './price.service'
 
 @Controller('prices')
-@UseInterceptors(CacheInterceptor)
 export class PriceController {
 	constructor(private readonly service: PriceService) {}
 

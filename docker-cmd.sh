@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/bin/sh
+set -eu
 
-npx prisma migrate deploy
-bun ./dist/src/main.js
+npm run migrate-deploy
+exec node dist/src/main.js

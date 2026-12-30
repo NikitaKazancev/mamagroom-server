@@ -1,4 +1,3 @@
-import { CacheInterceptor } from '@nestjs/cache-manager'
 import {
 	Controller,
 	Get,
@@ -19,7 +18,6 @@ import {
 import { SaveFile } from './utils/file.interceptors'
 
 @Controller('files')
-@UseInterceptors(CacheInterceptor)
 export class FileController {
 	constructor(private readonly fileService: FileService) {}
 

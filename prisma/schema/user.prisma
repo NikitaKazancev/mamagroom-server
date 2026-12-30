@@ -50,10 +50,6 @@ enum Role {
    reviewPut
    reviewDelete
    filePostPut
-   responseFromAIGet
-   responseFromAIPost
-   responseFromAIPut
-   responseFromAIDelete
 
    @@map("roles")
 }

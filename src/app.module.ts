@@ -1,4 +1,3 @@
-import { CacheModule } from '@nestjs/cache-manager'
 import { Module } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { ServeStaticModule } from '@nestjs/serve-static'
@@ -12,7 +11,6 @@ import { GoogleStrategy } from './auth/oauth/google/google.strategy'
 import { YandexStrategy } from './auth/oauth/yandex/yandex.strategy'
 import { getGoogleRecaptchaConfig } from './auth/recaptcha/google.recaptcha'
 import { UserModule } from './auth/user/user.module'
-import { MyCacheModule } from './cache/my-cache.module'
 import { BreedModule } from './entities/breed/breed.module'
 import { ConstantModule } from './entities/constant/constant.module'
 import { HeaderNavbarLinkModule } from './entities/header-navbar-link/header-navbar-link.module'
@@ -24,10 +22,6 @@ import { ReviewModule } from './entities/review/review.module'
 import { VacancyModule } from './entities/vacancy/vacancy.module'
 import { ValueModule } from './entities/value/value.module'
 import { FileModule } from './file/file.module'
-import { IntegrationModule } from './integration/integration.module'
-import { ResponseFromAIModule } from './integration/response-from-ai/response-from-ai.module'
-import { KafkaModule } from './kafka/kafka.module'
-import { KafkaProducerService } from './kafka/kafka.producer'
 import { PrismaReadService, PrismaService } from './prisma.service'
 
 @Module({
@@ -39,20 +33,12 @@ import { PrismaReadService, PrismaService } from './prisma.service'
 		ConfigModule.forRoot({
 			isGlobal: true,
 		}),
-		CacheModule.register({
-			ttl:
-				process.env.NODE_ENV === 'development'
-					? 1000
-					: 1000 * 60 * 60 * 24 * 7,
-			max: 1000,
-			isGlobal: true,
-		}),
 		GoogleRecaptchaModule.forRootAsync({
+			global: true,
 			imports: [ConfigModule],
 			useFactory: getGoogleRecaptchaConfig,
 			inject: [ConfigService],
 		}),
-		MyCacheModule,
 		BreedModule,
 		ConstantModule,
 		HeaderNavbarLinkModule,
@@ -64,11 +50,8 @@ import { PrismaReadService, PrismaService } from './prisma.service'
 		ValueModule,
 		ReviewModule,
 		FileModule,
-		IntegrationModule,
-		ResponseFromAIModule,
 		AuthModule,
 		UserModule,
-		KafkaModule,
 	],
 	controllers: [AppController],
 	providers: [
@@ -78,7 +61,6 @@ import { PrismaReadService, PrismaService } from './prisma.service'
 		JwtStrategy,
 		PrismaService,
 		PrismaReadService,
-		KafkaProducerService,
 	],
 })
 export class AppModule {}

@@ -1,4 +1,3 @@
-import { CacheInterceptor } from '@nestjs/cache-manager'
 import {
 	Body,
 	Controller,
@@ -8,7 +7,6 @@ import {
 	Post,
 	Put,
 	Query,
-	UseInterceptors,
 } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
@@ -19,7 +17,6 @@ import { HeaderNavbarLinkDto } from './header-navbar-link.dto'
 import { HeaderNavbarLinkService } from './header-navbar-link.service'
 
 @Controller('header-navbar-links')
-@UseInterceptors(CacheInterceptor)
 export class HeaderNavbarLinkController {
 	constructor(private readonly service: HeaderNavbarLinkService) {}
 

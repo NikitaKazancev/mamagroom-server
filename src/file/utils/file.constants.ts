@@ -6,7 +6,6 @@ export const FILE_PATHS = {
 	mainSlider: 'main-slider',
 	values: 'values',
 	masters: 'masters',
-	forAI: 'for-ai',
 	mainPage: `pages/home`,
 	vacanciesPage: 'pages/vacancies',
 	mastersPage: 'pages/masters',

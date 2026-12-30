@@ -1,13 +1,10 @@
-import { CacheInterceptor } from '@nestjs/cache-manager'
 import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common'
-import { UseInterceptors } from '@nestjs/common/decorators'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
 import { ReviewDto } from './review.dto'
 import { ReviewService } from './review.service'
 
 @Controller('reviews')
-@UseInterceptors(CacheInterceptor)
 export class ReviewController {
 	constructor(private readonly service: ReviewService) {}
 

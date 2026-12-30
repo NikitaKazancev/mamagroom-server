@@ -1,15 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { IsDate, IsNumber, IsPositive, IsString } from 'class-validator'
 
 export class ReviewDto {
 	@IsString()
-	@ApiProperty({ example: 'Марина К.' })
 	name: string
 
 	@IsNumber()
 	@IsPositive()
-	@ApiProperty({ example: 5 })
 	@Type(() => Number)
 	rating: number
 
@@ -18,6 +15,5 @@ export class ReviewDto {
 	date: Date
 
 	@IsString()
-	@ApiProperty({ example: 'Отличный салон, приятная атмосфера.' })
 	description: string
 }

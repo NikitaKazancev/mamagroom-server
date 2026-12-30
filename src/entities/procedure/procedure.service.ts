@@ -1,7 +1,5 @@
-import { forwardRef, Inject, Injectable } from '@nestjs/common'
+import { Injectable } from '@nestjs/common'
 import { Procedure } from '@prisma/client'
-import { IntegrationService } from 'src/integration/integration.service'
-import { Language } from 'src/utils/constants'
 import { FindManyFilter } from 'src/utils/dtos'
 import { conflict, notFound } from 'src/utils/errors'
 import { type BooleanMappedType } from 'src/utils/types'
@@ -10,11 +8,7 @@ import { ProcedureRepository } from './procedure.repository'
 
 @Injectable()
 export class ProcedureService {
-	constructor(
-		private readonly repository: ProcedureRepository,
-		@Inject(forwardRef(() => IntegrationService))
-		private readonly integrationService: IntegrationService
-	) {}
+	constructor(private readonly repository: ProcedureRepository) {}
 
 	async findMany(
 		filter: FindManyFilter,
@@ -25,29 +19,6 @@ export class ProcedureService {
 
 	async findById(id: string) {
 		return await this.checkExistence(id)
-	}
-
-	async findByUserData(
-		description?: string,
-		file?: Express.Multer.File,
-		language?: Language
-	) {
-		const response = await this.integrationService.procedureIdsByUserData({
-			userDescription: description,
-			imageName: file?.filename,
-			language,
-		})
-
-		if (!response.procedureIds.length) {
-			return []
-		}
-
-		const procedures = await this.repository.findByIds(response.procedureIds)
-		return { procedures, breedId: response.breedId }
-	}
-
-	async findByBreed(breedId: string, language: Language) {
-		return await this.repository.findByBreed(breedId, language)
 	}
 
 	async create(procedure: ProcedureDto) {

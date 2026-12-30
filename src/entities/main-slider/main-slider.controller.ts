@@ -1,4 +1,3 @@
-import { CacheInterceptor } from '@nestjs/cache-manager'
 import {
 	Body,
 	Controller,
@@ -8,8 +7,9 @@ import {
 	Post,
 	Put,
 	Query,
+	UploadedFile,
+	UseInterceptors,
 } from '@nestjs/common'
-import { UploadedFile, UseInterceptors } from '@nestjs/common/decorators'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
 import { SaveFile } from 'src/file/utils/file.interceptors'
@@ -19,7 +19,6 @@ import { MainSliderDto } from './main-slider.dto'
 import { MainSliderService } from './main-slider.service'
 
 @Controller('main-slider')
-@UseInterceptors(CacheInterceptor)
 export class MainSliderController {
 	constructor(private readonly service: MainSliderService) {}
 

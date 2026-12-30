@@ -10,7 +10,6 @@ model Breed {
    isDeleted Boolean  @default(false) @map("is_deleted")
 
    price          Price[]
-   responseFromAI ResponseFromAI[]
 
    @@map("breeds")
 }

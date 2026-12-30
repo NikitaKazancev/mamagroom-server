@@ -1,19 +1,15 @@
-FROM node:current-slim
-
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
-COPY . .
-RUN mkdir static
-
-RUN apt-get update -y && apt-get install -y openssl dos2unix
-RUN dos2unix ./docker-cmd.sh
-
-RUN npm i -g bun@1.1.45
-RUN bun install
-RUN npx prisma generate
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY package*.json ./
+RUN npm ci
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+RUN npm run generate
+COPY nest-cli.json tsconfig*.json ./
+COPY src ./src
 RUN npm run build
-
-RUN chmod +x ./docker-cmd.sh
-
+COPY docker-cmd.sh ./
+RUN sed -i 's/\r$//' docker-cmd.sh && mkdir -p static
 EXPOSE 8080
-
-CMD ["bash", "./docker-cmd.sh"]
+CMD ["sh", "./docker-cmd.sh"]

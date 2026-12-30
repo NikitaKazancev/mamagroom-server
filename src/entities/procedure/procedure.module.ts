@@ -1,12 +1,10 @@
-import { forwardRef, Module } from '@nestjs/common'
-import { IntegrationModule } from 'src/integration/integration.module'
+import { Module } from '@nestjs/common'
 import { PrismaReadService, PrismaService } from 'src/prisma.service'
 import { ProcedureController } from './procedure.controller'
 import { ProcedureRepository } from './procedure.repository'
 import { ProcedureService } from './procedure.service'
 
 @Module({
-	imports: [forwardRef(() => IntegrationModule)],
 	controllers: [ProcedureController],
 	providers: [
 		PrismaService,

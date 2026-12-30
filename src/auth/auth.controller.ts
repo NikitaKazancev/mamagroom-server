@@ -10,7 +10,7 @@ import {
 import { ConfigService } from '@nestjs/config'
 import { AuthGuard } from '@nestjs/passport'
 import { Recaptcha } from '@nestlab/google-recaptcha'
-import { Response } from 'express'
+import type { Response } from 'express'
 import { getMemStart, logUsedMemory } from 'src/utils/functions'
 import { AuthDto } from './auth.dto'
 import { AuthService } from './auth.service'

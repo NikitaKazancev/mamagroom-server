@@ -1,15 +1,14 @@
 {
 	"compilerOptions": {
-		"module": "commonjs",
+		"module": "NodeNext",
 		"declaration": true,
 		"removeComments": true,
 		"emitDecoratorMetadata": true,
 		"experimentalDecorators": true,
 		"allowSyntheticDefaultImports": true,
-		"target": "ES2021",
+		"target": "ES2023",
 		"sourceMap": true,
 		"outDir": "./dist",
-		"baseUrl": "./",
 		"incremental": true,
 		"skipLibCheck": true,
 		"strictNullChecks": false,
@@ -17,6 +16,26 @@
 		"strictBindCallApply": false,
 		"forceConsistentCasingInFileNames": false,
 		"noFallthroughCasesInSwitch": false,
-		"types": ["bun"]
-	}
+		"types": [
+			"node",
+			"jest"
+		],
+		"rootDir": ".",
+		"paths": {
+			"src/*": [
+				"./src/*"
+			],
+			"tests/*": [
+				"./tests/*"
+			]
+		},
+		"esModuleInterop": true,
+		"isolatedModules": true,
+		"strict": false
+	},
+	"include": [
+		"src/**/*.ts",
+		"tests/**/*.ts",
+		"prisma.config.ts"
+	]
 }

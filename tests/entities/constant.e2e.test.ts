@@ -1,13 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals'
 import { INestApplication, ValidationPipe } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing'
-import { KafkaConsumerService } from 'src/kafka/kafka.consumer'
-import { KafkaProducerService } from 'src/kafka/kafka.producer'
-import * as request from 'supertest'
-import {
-	KafkaConsumerServiceMock,
-	KafkaProducerServiceMock,
-} from 'tests/kafka/kafka-mock'
+import request from 'supertest'
+import { loginAdmin } from '../login-admin'
+import { PrismaService } from '../../src/prisma.service'
 import { AppModule } from '../../src/app.module'
 
 describe('Constant (e2e)', () => {
@@ -17,21 +13,19 @@ describe('Constant (e2e)', () => {
 	beforeAll(async () => {
 		const moduleFixture: TestingModule = await Test.createTestingModule({
 			imports: [AppModule],
-		})
-			.overrideProvider(KafkaProducerService)
-			.useClass(KafkaProducerServiceMock)
-			.overrideProvider(KafkaConsumerService)
-			.useClass(KafkaConsumerServiceMock)
-			.compile()
+		}).compile()
 
 		app = moduleFixture.createNestApplication()
 		app.useGlobalPipes(new ValidationPipe({ whitelist: true }))
 		await app.init()
 
-		const loginResponse = await request(app.getHttpServer())
-			.post('/auth/login')
-			.send({ email: 'my@nikita-kazantsev.ru', password: '123' })
-		token = loginResponse.body.token
+		token = await loginAdmin(app)
+		const key = { language: 'ru', type: 'home-page', name: 'main-title' }
+		await app.get(PrismaService).constant.upsert({
+			where: { language_type_name: key },
+			create: { ...key, value: 'Initial title' },
+			update: {},
+		})
 	})
 
 	afterAll(async () => {

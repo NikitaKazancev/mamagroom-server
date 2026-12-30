@@ -1,4 +1,3 @@
-import { CacheInterceptor } from '@nestjs/cache-manager'
 import {
 	Body,
 	Controller,
@@ -8,7 +7,6 @@ import {
 	Post,
 	Put,
 	Query,
-	UseInterceptors,
 } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
@@ -19,7 +17,6 @@ import { BreedDto } from './breed.dto'
 import { BreedService } from './breed.service'
 
 @Controller('breeds')
-@UseInterceptors(CacheInterceptor)
 export class BreedController {
 	constructor(private readonly service: BreedService) {}
 
