@@ -46,25 +46,3 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
 		await this.$connect()
 	}
 }
-
-@Injectable()
-export class PrismaReadService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
-	constructor() {
-		super({
-			adapter: adapter(
-				process.env.NODE_ENV === 'production'
-					? process.env.DATABASE_READ_URL
-					: process.env.DATABASE_MAIN_URL
-			),
-			transactionOptions,
-		})
-	}
-
-	async onModuleDestroy() {
-		await this.$disconnect()
-	}
-
-	async onModuleInit() {
-		await this.$connect()
-	}
-}

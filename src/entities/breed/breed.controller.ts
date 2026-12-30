@@ -1,5 +1,13 @@
 import {
+	CatalogGuard,
+	CanViewDeleted,
+	visibleFilter,
+	visibleRecord,
+} from '../catalog'
+import { BreedFilter } from 'src/utils/dtos'
+import {
 	Body,
+	UseGuards,
 	Controller,
 	Delete,
 	Get,
@@ -10,9 +18,6 @@ import {
 } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
-import { OptionalParseBoolPipe } from 'src/pipes/optional-parse-bool.pipe'
-import { type Language } from 'src/utils/constants'
-import { getMemStart, logUsedMemory } from 'src/utils/functions'
 import { BreedDto } from './breed.dto'
 import { BreedService } from './breed.service'
 
@@ -21,41 +26,38 @@ export class BreedController {
 	constructor(private readonly service: BreedService) {}
 
 	@Get()
-	async findMany(
-		@Query('language') language?: Language,
-		@Query('isDeleted', OptionalParseBoolPipe) isDeleted?: boolean,
-		@Query('type') type?: 'dogs' | 'cats'
+	@UseGuards(CatalogGuard)
+	findMany(
+		@Query() filter: BreedFilter,
+		@CanViewDeleted([Role.breedPut, Role.breedDelete]) editor: boolean
 	) {
-		const memStart = getMemStart()
-		const response = await this.service.findMany({
-			language,
-			isDeleted,
-			type,
-		})
-		logUsedMemory(memStart, 'findMany breeds')
-		return response
+		return this.service.findMany(visibleFilter(filter, editor))
 	}
 
 	@Get(':id')
-	async findById(@Param('id') id: string) {
-		return await this.service.findById(id)
+	@UseGuards(CatalogGuard)
+	async findById(
+		@Param('id') id: string,
+		@CanViewDeleted([Role.breedPut, Role.breedDelete]) editor: boolean
+	) {
+		return visibleRecord(await this.service.findById(id), editor)
 	}
 
 	@Post()
 	@Auth(Role.breedPost)
-	async create(@Body() data: BreedDto) {
-		return await this.service.create(data)
+	create(@Body() data: BreedDto) {
+		return this.service.create(data)
 	}
 
 	@Put(':id')
 	@Auth(Role.breedPut)
-	async change(@Param('id') id: string, @Body() data: BreedDto) {
-		return await this.service.change(id, data)
+	change(@Param('id') id: string, @Body() data: BreedDto) {
+		return this.service.change(id, data)
 	}
 
 	@Delete(':id')
 	@Auth(Role.breedDelete)
 	async delete(@Param('id') id: string) {
-		return await this.service.delete(id)
+		return this.service.delete(id)
 	}
 }

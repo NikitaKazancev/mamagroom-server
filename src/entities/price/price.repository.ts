@@ -1,67 +1,91 @@
-import { Injectable } from '@nestjs/common'
-import { PrismaReadService, PrismaService } from 'src/prisma.service'
-import { PriceDto } from './price.dto'
+import {
+	Injectable,
+	BadRequestException,
+	NotFoundException,
+	ConflictException,
+} from '@nestjs/common'
+import { PrismaService } from 'src/prisma.service'
+import { serialWrite } from '../catalog'
+import { PriceDto, PriceFilter } from './price.dto'
+
+const published = {
+	breed: { isDeleted: false },
+	procedure: { isDeleted: false },
+}
+const include = { procedure: { select: { name: true, id: true } } }
 
 @Injectable()
 export class PriceRepository {
-	constructor(
-		private readonly prisma: PrismaService,
-		private readonly prismaRead: PrismaReadService
-	) {}
-
-	findMany(filter: {
-		isDeleted?: boolean
-		breedId?: string
-		procedureId?: string
-		weight?: number
-		time?: number
-	}) {
-		return this.prismaRead.price.findMany({
+	constructor(private readonly prisma: PrismaService) {}
+	findMany(filter: PriceFilter) {
+		return this.prisma.price.findMany({
 			where: {
 				...filter,
+				...(filter.isDeleted === false ? published : {}),
 			},
-			include: {
-				procedure: {
-					select: {
-						name: true,
-						id: true,
-					},
-				},
-			},
-			orderBy: {
-				procedure: {
-					name: 'asc',
-				},
-			},
+			include,
+			orderBy: [
+				{ procedure: { name: 'asc' } },
+				{ weight: 'asc' },
+				{ time: 'asc' },
+				{ id: 'asc' },
+			],
 		})
 	}
 
-	findById(id: string) {
-		return this.prismaRead.price.findUnique({
-			where: {
-				id,
-			},
+	findById(id: string, editor: boolean) {
+		return this.prisma.price.findUnique({
+			where: { id, ...(editor ? {} : published) },
+			include,
 		})
 	}
 
-	create(price: PriceDto) {
-		return this.prisma.price.create({ data: price })
-	}
-
-	change(id: string, price: PriceDto) {
-		return this.prisma.price.update({
-			where: {
-				id,
-			},
-			data: price,
+	save(dto: PriceDto, id?: string) {
+		return serialWrite(this.prisma, 'prices', async (tx) => {
+			const current = id
+				? await tx.price.findUniqueOrThrow({ where: { id } })
+				: null
+			const { breedId, procedureId, time, price } = dto
+			const weight =
+				dto.weight === undefined
+					? (current?.weight ?? null)
+					: dto.weight
+			const maxPrice =
+				dto.maxPrice === undefined
+					? (current?.maxPrice ?? null)
+					: dto.maxPrice
+			if (maxPrice !== null && maxPrice < price)
+				throw new BadRequestException('Maximum price is below price')
+			const breed = await tx.breed.findUnique({
+				where: { id: breedId, isDeleted: false },
+			})
+			const procedure = await tx.procedure.findUnique({
+				where: { id: procedureId, isDeleted: false },
+			})
+			if (!breed || !procedure) throw new NotFoundException()
+			if (breed.language !== procedure.language)
+				throw new BadRequestException('Languages differ')
+			const duplicate = await tx.price.findFirst({
+				where: {
+					breedId,
+					procedureId,
+					time,
+					weight,
+					...(id ? { id: { not: id } } : {}),
+				},
+				select: { id: true },
+			})
+			if (duplicate) throw new ConflictException('Price already exists')
+			const data = { ...dto, weight, maxPrice }
+			return id
+				? tx.price.update({ where: { id }, data, include })
+				: tx.price.create({ data, include })
 		})
 	}
 
 	markToDelete(id: string) {
 		return this.prisma.price.update({
-			where: {
-				id,
-			},
+			where: { id },
 			data: { isDeleted: true },
 		})
 	}

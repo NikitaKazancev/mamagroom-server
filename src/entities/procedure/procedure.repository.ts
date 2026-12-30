@@ -1,22 +1,21 @@
+import { ConflictException } from '@nestjs/common'
+import { serialWrite } from '../catalog'
 import { Injectable } from '@nestjs/common'
 import { Procedure } from '@prisma/client'
-import { PrismaReadService, PrismaService } from 'src/prisma.service'
+import { PrismaService } from 'src/prisma.service'
 import { FindManyFilter } from 'src/utils/dtos'
 import { type BooleanMappedType } from 'src/utils/types'
 import { ProcedureDto } from './procedure.dto'
 
 @Injectable()
 export class ProcedureRepository {
-	constructor(
-		private readonly prisma: PrismaService,
-		private readonly prismaRead: PrismaReadService
-	) {}
+	constructor(private readonly prisma: PrismaService) {}
 
 	findMany(
 		filter: FindManyFilter & { name?: string },
 		selection?: BooleanMappedType<Procedure>
 	) {
-		return this.prismaRead.procedure.findMany({
+		return this.prisma.procedure.findMany({
 			where: {
 				...filter,
 			},
@@ -28,17 +27,9 @@ export class ProcedureRepository {
 	}
 
 	findById(id: string) {
-		return this.prismaRead.procedure.findUnique({
+		return this.prisma.procedure.findUnique({
 			where: {
 				id,
-			},
-		})
-	}
-
-	findByName(name: string) {
-		return this.prismaRead.procedure.findUnique({
-			where: {
-				name,
 			},
 		})
 	}
@@ -47,12 +38,19 @@ export class ProcedureRepository {
 		return this.prisma.procedure.create({ data: procedure })
 	}
 
-	change(id: string, procedure: ProcedureDto) {
-		return this.prisma.procedure.update({
-			where: {
-				id,
-			},
-			data: procedure,
+	change(id: string, data: ProcedureDto) {
+		return serialWrite(this.prisma, 'prices', async (tx) => {
+			const existing = await tx.procedure.findUniqueOrThrow({
+				where: { id },
+			})
+			if (
+				existing.language !== data.language &&
+				(await tx.price.count({ where: { procedureId: id } }))
+			)
+				throw new ConflictException(
+					'Cannot change language while prices are linked'
+				)
+			return tx.procedure.update({ where: { id }, data })
 		})
 	}
 

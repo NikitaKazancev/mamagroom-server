@@ -1,37 +1,24 @@
-import { RestoreOnly } from 'src/utils/dtos'
-import { Type } from 'class-transformer'
-import {
-	IsIn,
-	IsNumber,
-	IsOptional,
-	IsPositive,
-	IsString,
-} from 'class-validator'
+import { TextField, Position, RestoreOnly } from 'src/utils/dtos'
+import { IsIn, IsOptional, IsString } from 'class-validator'
 import { type Language, LANGUAGES_LIST } from 'src/utils/constants'
-import { type RequiredFields } from 'src/utils/types'
 
 export class ValueDto {
 	@IsIn(LANGUAGES_LIST)
 	language: Language
 
-	@IsString()
+	@TextField()
 	title: string
 
-	@IsString()
+	@TextField()
 	description: string
 
 	@IsString()
 	@IsOptional()
 	imageName?: string
 
-	@IsNumber()
-	@IsPositive()
-	@IsOptional()
-	@Type(() => Number)
+	@Position()
 	order?: number
 
 	@RestoreOnly()
 	isDeleted?: boolean
 }
-
-export type RequiredValueDto = RequiredFields<ValueDto, 'order' | 'imageName'>

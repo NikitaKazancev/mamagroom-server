@@ -1,7 +1,15 @@
+import {
+	CatalogGuard,
+	CanViewDeleted,
+	visibleFilter,
+	visibleRecord,
+} from '../catalog'
+import { FindManyFilter } from 'src/utils/dtos'
 import { FileService } from 'src/file/file.service'
 import { imageUrl } from 'src/file/utils/file.functions'
 import {
 	Body,
+	UseGuards,
 	Controller,
 	Delete,
 	Get,
@@ -15,8 +23,6 @@ import {
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
 import { ImageUpload } from 'src/file/utils/file.interceptors'
-import { OptionalParseBoolPipe } from 'src/pipes/optional-parse-bool.pipe'
-import { type Language } from 'src/utils/constants'
 import { MasterDto } from './master.dto'
 import { MasterService } from './master.service'
 
@@ -28,22 +34,27 @@ export class MasterController {
 	) {}
 
 	@Get()
-	async findMany(
-		@Query('language') language?: Language,
-		@Query('isDeleted', OptionalParseBoolPipe) isDeleted?: boolean
+	@UseGuards(CatalogGuard)
+	findMany(
+		@Query() filter: FindManyFilter,
+		@CanViewDeleted([Role.masterPut, Role.masterDelete]) editor: boolean
 	) {
-		return await this.service.findMany({ language, isDeleted })
+		return this.service.findMany(visibleFilter(filter, editor))
 	}
 
 	@Get(':id')
-	async findById(@Param('id') id: string) {
-		return await this.service.findById(id)
+	@UseGuards(CatalogGuard)
+	async findById(
+		@Param('id') id: string,
+		@CanViewDeleted([Role.masterPut, Role.masterDelete]) editor: boolean
+	) {
+		return visibleRecord(await this.service.findById(id), editor)
 	}
 
 	@Post()
 	@Auth(Role.masterPost)
 	@UseInterceptors(ImageUpload)
-	async create(
+	create(
 		@Body() data: MasterDto,
 		@UploadedFile() file?: Express.Multer.File
 	) {
@@ -55,7 +66,7 @@ export class MasterController {
 	@Put(':id')
 	@Auth(Role.masterPut)
 	@UseInterceptors(ImageUpload)
-	async change(
+	change(
 		@Param('id') id: string,
 		@Body() data: MasterDto,
 		@UploadedFile() file?: Express.Multer.File

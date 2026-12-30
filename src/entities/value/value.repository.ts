@@ -1,105 +1,67 @@
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from 'src/prisma.service'
 import { FindManyFilter } from 'src/utils/dtos'
-import { type RequiredValueDto } from './value.dto'
-
+import { ValueDto } from './value.dto'
+import { serialWrite } from '../catalog'
+import { position } from '../ordering'
+import { IMAGE_NOT_FOUND_URL } from 'src/utils/constants'
+const orderBy = [{ order: 'asc' as const }, { id: 'asc' as const }]
 @Injectable()
 export class ValueRepository {
 	constructor(private readonly prisma: PrismaService) {}
-
-	findMany(filter: FindManyFilter & { title?: string }) {
-		return this.prisma.value.findMany({
-			where: {
-				...filter,
-			},
-			orderBy: {
-				order: 'asc',
-			},
-		})
+	findMany(filter: FindManyFilter) {
+		return this.prisma.value.findMany({ where: filter, orderBy })
 	}
 
 	findById(id: string) {
-		return this.prisma.value.findUnique({
-			where: {
-				id,
-			},
-		})
+		return this.prisma.value.findUnique({ where: { id } })
 	}
 
-	findByTitle(title: string) {
-		return this.prisma.value.findUnique({
-			where: {
-				title,
-			},
-		})
-	}
+	save(dto: ValueDto, id?: string) {
+		return serialWrite(this.prisma, 'values', async (tx) => {
+			const table = tx.value
+			const current = id
+				? await table.findUniqueOrThrow({ where: { id } })
+				: null
 
-	findMaxOrder() {
-		return this.prisma.value.aggregate({
-			_max: {
-				order: true,
-			},
-		})
-	}
-
-	create(value: RequiredValueDto) {
-		return this.prisma.value.create({ data: value })
-	}
-
-	change(id: string, value: RequiredValueDto) {
-		return this.prisma.value.update({
-			where: {
-				id,
-			},
-			data: value,
-		})
-	}
-
-	async changeWithOrder(id: string, value: RequiredValueDto) {
-		const valueInDb = await this.prisma.value.count({
-			where: {
-				id: {
-					not: id,
-				},
-				language: value.language,
-				order: value.order,
-			},
-		})
-
-		return await this.prisma.$transaction(async (prisma) => {
-			if (valueInDb) {
-				await prisma.value.updateMany({
-					where: {
-						id: {
-							not: id,
+			const scope = { language: dto.language }
+			const previous =
+				current?.language === dto.language ? current.order : undefined
+			const order = await position(
+				dto.order,
+				previous,
+				async () =>
+					(
+						await table.aggregate({
+							where: scope,
+							_max: { order: true },
+						})
+					)._max.order,
+				(range, step) =>
+					table.updateMany({
+						where: {
+							...scope,
+							order: range,
+							...(id ? { id: { not: id } } : {}),
 						},
-						language: value.language,
-						order: {
-							gte: value.order,
-						},
-					},
-					data: {
-						order: {
-							increment: 1,
-						},
-					},
-				})
+						data: { order: { increment: step } },
+					})
+			)
+			const data = {
+				...dto,
+				order,
+				imageName:
+					dto.imageName ?? current?.imageName ?? IMAGE_NOT_FOUND_URL,
 			}
-
-			return await prisma.value.update({
-				where: {
-					id,
-				},
-				data: value,
-			})
+			return id
+				? table.update({ where: { id }, data })
+				: table.create({ data })
 		})
 	}
 
 	markToDelete(id: string) {
 		return this.prisma.value.update({
-			where: {
-				id,
-			},
+			where: { id },
 			data: { isDeleted: true },
 		})
 	}

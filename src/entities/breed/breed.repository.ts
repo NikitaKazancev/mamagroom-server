@@ -1,30 +1,29 @@
+import { ConflictException } from '@nestjs/common'
+import { serialWrite } from '../catalog'
 import { Injectable } from '@nestjs/common'
 import { Breed, BreedType } from '@prisma/client'
-import { PrismaReadService, PrismaService } from 'src/prisma.service'
+import { PrismaService } from 'src/prisma.service'
 import { FindManyFilter } from 'src/utils/dtos'
 import { type BooleanMappedType } from 'src/utils/types'
 import { BreedDto } from './breed.dto'
 
 @Injectable()
 export class BreedRepository {
-	constructor(
-		private readonly prisma: PrismaService,
-		private readonly prismaRead: PrismaReadService
-	) {}
+	constructor(private readonly prisma: PrismaService) {}
 
 	findMany(
 		filter: FindManyFilter & { name?: string; type?: 'dogs' | 'cats' },
 		selection?: BooleanMappedType<Breed>
 	) {
-		return this.prismaRead.breed.findMany({
+		return this.prisma.breed.findMany({
 			where: {
 				...filter,
 				type:
 					filter.type === 'cats'
 						? BreedType.cat
-						: {
-								not: BreedType.cat,
-							},
+						: filter.type === 'dogs'
+							? { not: BreedType.cat }
+							: undefined,
 			},
 			select: selection,
 			orderBy: { name: 'asc' },
@@ -32,17 +31,9 @@ export class BreedRepository {
 	}
 
 	findById(id: string) {
-		return this.prismaRead.breed.findUnique({
+		return this.prisma.breed.findUnique({
 			where: {
 				id,
-			},
-		})
-	}
-
-	findByName(name: string) {
-		return this.prismaRead.breed.findUnique({
-			where: {
-				name,
 			},
 		})
 	}
@@ -51,12 +42,17 @@ export class BreedRepository {
 		return this.prisma.breed.create({ data: breed })
 	}
 
-	change(id: string, breed: BreedDto) {
-		return this.prisma.breed.update({
-			where: {
-				id,
-			},
-			data: breed,
+	change(id: string, data: BreedDto) {
+		return serialWrite(this.prisma, 'prices', async (tx) => {
+			const existing = await tx.breed.findUniqueOrThrow({ where: { id } })
+			if (
+				existing.language !== data.language &&
+				(await tx.price.count({ where: { breedId: id } }))
+			)
+				throw new ConflictException(
+					'Cannot change language while prices are linked'
+				)
+			return tx.breed.update({ where: { id }, data })
 		})
 	}
 

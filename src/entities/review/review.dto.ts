@@ -1,19 +1,14 @@
-import { Type } from 'class-transformer'
-import { IsDate, IsNumber, IsPositive, IsString } from 'class-validator'
+import { Numeric, TextField } from 'src/utils/dtos'
+import { IsInt, IsDateString, Min, Max } from 'class-validator'
 
 export class ReviewDto {
-	@IsString()
+	@TextField()
 	name: string
 
-	@IsNumber()
-	@IsPositive()
-	@Type(() => Number)
-	rating: number
+	@Numeric() @IsInt() @Min(1) @Max(5) rating: number
 
-	@IsDate()
-	@Type(() => Date)
-	date: Date
+	@IsDateString({ strict: true }) date: string
 
-	@IsString()
+	@TextField()
 	description: string
 }

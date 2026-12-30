@@ -1,94 +1,66 @@
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from 'src/prisma.service'
-import { MainSliderDto, type RequiredMainSliderDto } from './main-slider.dto'
-
+import { DeletedFilter } from 'src/utils/dtos'
+import { MainSliderDto } from './main-slider.dto'
+import { serialWrite } from '../catalog'
+import { position } from '../ordering'
+import { IMAGE_NOT_FOUND_URL } from 'src/utils/constants'
+const orderBy = [{ order: 'asc' as const }, { id: 'asc' as const }]
 @Injectable()
 export class MainSliderRepository {
 	constructor(private readonly prisma: PrismaService) {}
-
-	findMany({ isDeleted }: { isDeleted?: boolean }) {
-		return this.prisma.mainSlider.findMany({
-			where: {
-				isDeleted,
-			},
-			orderBy: {
-				order: 'asc',
-			},
-		})
+	findMany(filter: DeletedFilter) {
+		return this.prisma.mainSlider.findMany({ where: filter, orderBy })
 	}
 
 	findById(id: string) {
-		return this.prisma.mainSlider.findUnique({
-			where: {
-				id,
-			},
-		})
+		return this.prisma.mainSlider.findUnique({ where: { id } })
 	}
 
-	findMaxOrder() {
-		return this.prisma.mainSlider.aggregate({
-			_max: {
-				order: true,
-			},
-		})
-	}
+	save(dto: MainSliderDto, id?: string) {
+		return serialWrite(this.prisma, 'slider', async (tx) => {
+			const table = tx.mainSlider
+			const current = id
+				? await table.findUniqueOrThrow({ where: { id } })
+				: null
 
-	create(mainSlider: RequiredMainSliderDto) {
-		return this.prisma.mainSlider.create({ data: mainSlider })
-	}
-
-	change(id: string, mainSlider: MainSliderDto) {
-		return this.prisma.mainSlider.update({
-			where: {
-				id,
-			},
-			data: mainSlider,
-		})
-	}
-
-	async changeWithOrder(id: string, mainSlider: RequiredMainSliderDto) {
-		const mainSliderInDb = await this.prisma.mainSlider.count({
-			where: {
-				id: {
-					not: id,
-				},
-				order: mainSlider.order,
-			},
-		})
-
-		return await this.prisma.$transaction(async (prisma) => {
-			if (mainSliderInDb) {
-				await prisma.mainSlider.updateMany({
-					where: {
-						id: {
-							not: id,
+			const scope = {}
+			const previous = current?.order
+			const order = await position(
+				dto.order,
+				previous,
+				async () =>
+					(
+						await table.aggregate({
+							where: scope,
+							_max: { order: true },
+						})
+					)._max.order,
+				(range, step) =>
+					table.updateMany({
+						where: {
+							...scope,
+							order: range,
+							...(id ? { id: { not: id } } : {}),
 						},
-						order: {
-							gte: mainSlider.order,
-						},
-					},
-					data: {
-						order: {
-							increment: 1,
-						},
-					},
-				})
+						data: { order: { increment: step } },
+					})
+			)
+			const data = {
+				...dto,
+				order,
+				imageName:
+					dto.imageName ?? current?.imageName ?? IMAGE_NOT_FOUND_URL,
 			}
-
-			return await prisma.mainSlider.update({
-				where: {
-					id,
-				},
-				data: mainSlider,
-			})
+			return id
+				? table.update({ where: { id }, data })
+				: table.create({ data })
 		})
 	}
 
 	markToDelete(id: string) {
 		return this.prisma.mainSlider.update({
-			where: {
-				id,
-			},
+			where: { id },
 			data: { isDeleted: true },
 		})
 	}

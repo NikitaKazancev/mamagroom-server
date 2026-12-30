@@ -1,24 +1,19 @@
 import { Injectable } from '@nestjs/common'
-import { PrismaReadService, PrismaService } from 'src/prisma.service'
+import { PrismaService } from 'src/prisma.service'
 import { ReviewDto } from './review.dto'
 
 @Injectable()
 export class ReviewRepository {
-	constructor(
-		private readonly prisma: PrismaService,
-		private readonly prismaRead: PrismaReadService
-	) {}
+	constructor(private readonly prisma: PrismaService) {}
 
 	findMany() {
-		return this.prismaRead.review.findMany({
-			orderBy: {
-				date: 'desc',
-			},
+		return this.prisma.review.findMany({
+			orderBy: [{ date: 'desc' }, { id: 'asc' }],
 		})
 	}
 
 	findById(id: string) {
-		return this.prismaRead.review.findUnique({
+		return this.prisma.review.findUnique({
 			where: {
 				id,
 			},
@@ -26,7 +21,9 @@ export class ReviewRepository {
 	}
 
 	create(review: ReviewDto) {
-		return this.prisma.review.create({ data: review })
+		return this.prisma.review.create({
+			data: { ...review, date: new Date(review.date) },
+		})
 	}
 
 	change(id: string, review: ReviewDto) {
@@ -34,7 +31,7 @@ export class ReviewRepository {
 			where: {
 				id,
 			},
-			data: review,
+			data: { ...review, date: new Date(review.date) },
 		})
 	}
 

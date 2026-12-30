@@ -1,83 +1,27 @@
 import { Injectable } from '@nestjs/common'
-import { conflict, notFound } from 'src/utils/errors'
-import { BreedService } from '../breed/breed.service'
-import { ProcedureService } from '../procedure/procedure.service'
-import { PriceDto } from './price.dto'
 import { PriceRepository } from './price.repository'
+import { PriceDto, PriceFilter } from './price.dto'
 
 @Injectable()
 export class PriceService {
-	constructor(
-		private readonly repository: PriceRepository,
-		private readonly procedureService: ProcedureService,
-		private readonly breedService: BreedService
-	) {}
-
-	async findMany(filter: {
-		isDeleted?: boolean
-		breedId?: string
-		procedureId?: string
-		weight?: number
-		time?: number
-	}) {
-		return await this.repository.findMany(filter)
+	constructor(private readonly repository: PriceRepository) {}
+	findMany(filter: PriceFilter) {
+		return this.repository.findMany(filter)
 	}
 
-	async findById(id: string) {
-		return await this.checkExistence(id)
+	findById(id: string, editor: boolean) {
+		return this.repository.findById(id, editor)
 	}
 
-	async create(price: PriceDto) {
-		await this.checkUniqCombination(price)
-
-		await this.procedureService.checkExistence(price.procedureId)
-		await this.breedService.checkExistence(price.breedId)
-
-		return await this.repository.create(price)
+	create(data: PriceDto) {
+		return this.repository.save(data)
 	}
 
-	async change(id: string, price: PriceDto) {
-		const priceInDb = await this.checkExistence(id)
-		if (
-			priceInDb.breedId !== price.breedId ||
-			priceInDb.procedureId !== price.procedureId ||
-			priceInDb.weight !== price.weight ||
-			priceInDb.time !== price.time
-		) {
-			await this.checkUniqCombination(price)
-		}
-
-		return await this.repository.change(id, price)
+	change(id: string, data: PriceDto) {
+		return this.repository.save(data, id)
 	}
 
-	async delete(id: string) {
-		await this.checkExistence(id)
-		return await this.repository.markToDelete(id)
-	}
-
-	async checkExistence(id: string) {
-		if (!id) {
-			notFound(`id is undefined`, PriceService.name)
-		}
-
-		const price = await this.repository.findById(id)
-		if (!price) {
-			notFound(`price by id = ${id}`, PriceService.name)
-		}
-
-		return price
-	}
-
-	private async checkUniqCombination(price: PriceDto) {
-		const priceInDb = await this.repository.findMany({
-			...price,
-			isDeleted: undefined,
-		})
-
-		if (priceInDb.length) {
-			conflict(`price by fields`, PriceService.name)
-		}
-
-		return priceInDb
+	delete(id: string) {
+		return this.repository.markToDelete(id)
 	}
 }

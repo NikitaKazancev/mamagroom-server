@@ -1,7 +1,15 @@
+import {
+	CatalogGuard,
+	CanViewDeleted,
+	visibleFilter,
+	visibleRecord,
+} from '../catalog'
+import { FindManyFilter } from 'src/utils/dtos'
 import { FileService } from 'src/file/file.service'
 import { imageUrl } from 'src/file/utils/file.functions'
 import {
 	Body,
+	UseGuards,
 	Controller,
 	Delete,
 	Get,
@@ -15,8 +23,6 @@ import {
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
 import { ImageUpload } from 'src/file/utils/file.interceptors'
-import { OptionalParseBoolPipe } from 'src/pipes/optional-parse-bool.pipe'
-import { type Language } from 'src/utils/constants'
 import { ValueDto } from './value.dto'
 import { ValueService } from './value.service'
 
@@ -28,26 +34,27 @@ export class ValueController {
 	) {}
 
 	@Get()
-	async findMany(
-		@Query('language') language?: Language,
-		@Query('isDeleted', OptionalParseBoolPipe) isDeleted?: boolean
+	@UseGuards(CatalogGuard)
+	findMany(
+		@Query() filter: FindManyFilter,
+		@CanViewDeleted([Role.valuePut, Role.valueDelete]) editor: boolean
 	) {
-		return await this.service.findMany({ language, isDeleted })
+		return this.service.findMany(visibleFilter(filter, editor))
 	}
 
 	@Get(':id')
-	async findById(@Param('id') id: string) {
-		return await this.service.findById(id)
+	@UseGuards(CatalogGuard)
+	async findById(
+		@Param('id') id: string,
+		@CanViewDeleted([Role.valuePut, Role.valueDelete]) editor: boolean
+	) {
+		return visibleRecord(await this.service.findById(id), editor)
 	}
 
 	@Post()
 	@Auth(Role.valuePost)
 	@UseInterceptors(ImageUpload)
-	async create(
-		@Body() data: ValueDto,
-		@UploadedFile() file?: Express.Multer.File
-	) {
-		this.castDataPropsTypes(data)
+	create(@Body() data: ValueDto, @UploadedFile() file?: Express.Multer.File) {
 		return this.files.withImage('values', file, (filename) =>
 			this.service.create(data, filename)
 		)
@@ -56,12 +63,11 @@ export class ValueController {
 	@Put(':id')
 	@Auth(Role.valuePut)
 	@UseInterceptors(ImageUpload)
-	async change(
+	change(
 		@Param('id') id: string,
 		@Body() data: ValueDto,
 		@UploadedFile() file?: Express.Multer.File
 	) {
-		this.castDataPropsTypes(data)
 		return this.files.withImage('values', file, (filename) =>
 			this.service.change(id, data, filename)
 		)
@@ -72,9 +78,5 @@ export class ValueController {
 	async delete(@Param('id') id: string) {
 		const record = await this.service.delete(id)
 		return { ...record, imageName: imageUrl('values', record.imageName) }
-	}
-
-	private castDataPropsTypes(data: ValueDto) {
-		data.order = Number(data.order)
 	}
 }

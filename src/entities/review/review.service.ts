@@ -1,44 +1,30 @@
-import { Injectable } from '@nestjs/common'
-import { notFound } from 'src/utils/errors'
-import { ReviewDto } from './review.dto'
+import { Injectable, NotFoundException } from '@nestjs/common'
 import { ReviewRepository } from './review.repository'
+import { ReviewDto } from './review.dto'
 
 @Injectable()
 export class ReviewService {
 	constructor(private readonly repository: ReviewRepository) {}
-
-	async findMany() {
-		const data = await this.repository.findMany()
-		return data
+	findMany() {
+		return this.repository.findMany()
 	}
 
 	async findById(id: string) {
-		const data = await this.checkExistence(id)
-		return data
+		const row = await this.repository.findById(id)
+		if (!row) throw new NotFoundException()
+
+		return row
 	}
 
-	async create(review: ReviewDto) {
-		return await this.repository.create(review)
+	create(data: ReviewDto) {
+		return this.repository.create(data)
 	}
 
-	async change(id: string, review: ReviewDto) {
-		return await this.repository.change(id, review)
+	change(id: string, data: ReviewDto) {
+		return this.repository.change(id, data)
 	}
 
-	async delete(id: string) {
-		return await this.repository.delete(id)
-	}
-
-	async checkExistence(id: string) {
-		if (!id) {
-			notFound(`id is undefined`, ReviewService.name)
-		}
-
-		const review = await this.repository.findById(id)
-		if (!review) {
-			notFound(`review by id = ${id}`, ReviewService.name)
-		}
-
-		return review
+	delete(id: string) {
+		return this.repository.delete(id)
 	}
 }

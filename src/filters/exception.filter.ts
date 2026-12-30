@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client'
+import { NotFoundException, ConflictException } from '@nestjs/common'
 import {
 	ArgumentsHost,
 	Catch,
@@ -16,6 +18,11 @@ export class MyExceptionFilter implements ExceptionFilter {
 		const response = ctx.getResponse()
 		const request = ctx.getRequest()
 
+		if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+			if (exception.code === 'P2025') exception = new NotFoundException()
+			else if (['P2002', 'P2003'].includes(exception.code))
+				exception = new ConflictException()
+		}
 		const status =
 			exception instanceof HttpException
 				? exception.getStatus()

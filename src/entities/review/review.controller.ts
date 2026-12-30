@@ -9,36 +9,30 @@ export class ReviewController {
 	constructor(private readonly service: ReviewService) {}
 
 	@Get()
-	async findMany() {
-		return await this.service.findMany()
+	findMany() {
+		return this.service.findMany()
 	}
 
 	@Get(':id')
 	async findById(@Param('id') id: string) {
-		return await this.service.findById(id)
+		return this.service.findById(id)
 	}
 
 	@Post()
 	@Auth(Role.reviewPost)
-	async create(@Body() data: ReviewDto) {
-		this.castDataPropsTypes(data)
-		return await this.service.create(data)
+	create(@Body() data: ReviewDto) {
+		return this.service.create(data)
 	}
 
 	@Put(':id')
 	@Auth(Role.reviewPut)
-	async change(@Param('id') id: string, @Body() data: ReviewDto) {
-		this.castDataPropsTypes(data)
-		return await this.service.change(id, data)
+	change(@Param('id') id: string, @Body() data: ReviewDto) {
+		return this.service.change(id, data)
 	}
 
 	@Delete(':id')
 	@Auth(Role.reviewDelete)
 	async delete(@Param('id') id: string) {
-		return await this.service.delete(id)
-	}
-
-	private castDataPropsTypes(data: ReviewDto) {
-		data.date = new Date(data.date)
+		return this.service.delete(id)
 	}
 }

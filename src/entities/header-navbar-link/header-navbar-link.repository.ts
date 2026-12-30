@@ -1,121 +1,105 @@
-import { Injectable } from '@nestjs/common'
-import { PrismaReadService, PrismaService } from 'src/prisma.service'
+import {
+	Injectable,
+	BadRequestException,
+	NotFoundException,
+} from '@nestjs/common'
+import { PrismaService } from 'src/prisma.service'
 import { FindManyFilter } from 'src/utils/dtos'
-import { type RequiredHeaderNavbarLinkDto } from './header-navbar-link.dto'
+import { HeaderNavbarLinkDto } from './header-navbar-link.dto'
+import { serialWrite } from '../catalog'
+import { position } from '../ordering'
 
+const orderBy = [{ order: 'asc' as const }, { id: 'asc' as const }]
 @Injectable()
 export class HeaderNavbarLinkRepository {
-	constructor(
-		private readonly prisma: PrismaService,
-		private readonly prismaRead: PrismaReadService
-	) {}
-
-	findMany(filter: FindManyFilter & { name?: string }) {
-		return this.prismaRead.headerNavbarLink.findMany({
-			where: {
-				...filter,
-				parentLinkId: null,
-			},
-			orderBy: {
-				order: 'asc',
-			},
-			include: {
-				sublinks: {
-					where: {
-						...filter,
-					},
-					orderBy: {
-						order: 'asc',
-					},
-				},
-			},
+	constructor(private readonly prisma: PrismaService) {}
+	findMany(filter: FindManyFilter) {
+		return this.prisma.headerNavbarLink.findMany({
+			where: { ...filter, parentLinkId: null },
+			include: { sublinks: { where: filter, orderBy } },
+			orderBy,
 		})
 	}
 
-	findById(id: string) {
-		return this.prismaRead.headerNavbarLink.findUnique({
+	findById(id: string, editor: boolean) {
+		return this.prisma.headerNavbarLink.findUnique({
 			where: {
 				id,
+				...(editor
+					? {}
+					: {
+							OR: [
+								{ parentLinkId: null },
+								{ headerNavbarLink: { isDeleted: false } },
+							],
+						}),
 			},
 		})
 	}
 
-	findByName(name: string) {
-		return this.prismaRead.headerNavbarLink.findUnique({
-			where: {
-				name,
-			},
-		})
-	}
-
-	findMaxOrder() {
-		return this.prismaRead.headerNavbarLink.aggregate({
-			_max: {
-				order: true,
-			},
-		})
-	}
-
-	create(dto: RequiredHeaderNavbarLinkDto) {
-		return this.prisma.headerNavbarLink.create({ data: dto })
-	}
-
-	change(id: string, dto: RequiredHeaderNavbarLinkDto) {
-		return this.prisma.headerNavbarLink.update({
-			where: {
-				id,
-			},
-			data: dto,
-		})
-	}
-
-	async changeWithOrder(id: string, dto: RequiredHeaderNavbarLinkDto) {
-		const headerNavbarLinkInDb = await this.prisma.headerNavbarLink.count({
-			where: {
-				id: {
-					not: id,
-				},
-				language: dto.language,
-				parentLinkId: dto.parentLinkId,
-				order: dto.order,
-			},
-		})
-
-		return await this.prisma.$transaction(async prisma => {
-			if (headerNavbarLinkInDb) {
-				await prisma.headerNavbarLink.updateMany({
-					where: {
-						id: {
-							not: id,
-						},
-						language: dto.language,
-						parentLinkId: dto.parentLinkId,
-						order: {
-							gte: dto.order,
-						},
-					},
-					data: {
-						order: {
-							increment: 1,
-						},
-					},
+	save(dto: HeaderNavbarLinkDto, id?: string) {
+		return serialWrite(this.prisma, 'menu', async (tx) => {
+			const table = tx.headerNavbarLink
+			const current = id
+				? await table.findUniqueOrThrow({ where: { id } })
+				: null
+			const parentLinkId =
+				dto.parentLinkId === undefined
+					? (current?.parentLinkId ?? null)
+					: dto.parentLinkId || null
+			if (parentLinkId) {
+				if (id === parentLinkId)
+					throw new BadRequestException('Circular menu')
+				const parent = await table.findUnique({
+					where: { id: parentLinkId, isDeleted: false },
 				})
+				if (!parent) throw new NotFoundException()
+				if (parent.language !== dto.language || parent.parentLinkId)
+					throw new BadRequestException('Invalid parent')
 			}
+			if (
+				current &&
+				(parentLinkId || current.language !== dto.language) &&
+				(await table.count({ where: { parentLinkId: id } }))
+			)
+				throw new BadRequestException('Move child links first')
 
-			return await prisma.headerNavbarLink.update({
-				where: {
-					id,
-				},
-				data: dto,
-			})
+			const scope = { language: dto.language, parentLinkId }
+			const previous =
+				current?.language === dto.language &&
+				current.parentLinkId === parentLinkId
+					? current.order
+					: undefined
+			const order = await position(
+				dto.order,
+				previous,
+				async () =>
+					(
+						await table.aggregate({
+							where: scope,
+							_max: { order: true },
+						})
+					)._max.order,
+				(range, step) =>
+					table.updateMany({
+						where: {
+							...scope,
+							order: range,
+							...(id ? { id: { not: id } } : {}),
+						},
+						data: { order: { increment: step } },
+					})
+			)
+			const data = { ...dto, order, parentLinkId }
+			return id
+				? table.update({ where: { id }, data })
+				: table.create({ data })
 		})
 	}
 
 	markToDelete(id: string) {
 		return this.prisma.headerNavbarLink.update({
-			where: {
-				id,
-			},
+			where: { id },
 			data: { isDeleted: true },
 		})
 	}

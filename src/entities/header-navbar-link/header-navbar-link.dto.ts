@@ -1,29 +1,18 @@
-import { RestoreOnly } from 'src/utils/dtos'
-import { Type } from 'class-transformer'
-import {
-	IsIn,
-	IsNumber,
-	IsOptional,
-	IsPositive,
-	IsString,
-} from 'class-validator'
+import { TextField, Position, WebLink, RestoreOnly } from 'src/utils/dtos'
+import { IsIn, IsOptional, IsString } from 'class-validator'
 import { LANGUAGES_LIST, type Language } from 'src/utils/constants'
-import { type RequiredFields } from 'src/utils/types'
 
 export class HeaderNavbarLinkDto {
 	@IsIn(LANGUAGES_LIST)
 	language: Language
 
-	@IsString()
+	@TextField()
 	name: string
 
-	@IsNumber()
-	@IsPositive()
-	@IsOptional()
-	@Type(() => Number)
+	@Position()
 	order?: number
 
-	@IsString()
+	@WebLink()
 	@IsOptional()
 	link?: string
 
@@ -34,8 +23,3 @@ export class HeaderNavbarLinkDto {
 	@RestoreOnly()
 	isDeleted?: boolean
 }
-
-export type RequiredHeaderNavbarLinkDto = RequiredFields<
-	HeaderNavbarLinkDto,
-	'order'
->

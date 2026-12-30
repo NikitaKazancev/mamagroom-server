@@ -1,13 +1,13 @@
-import { RestoreOnly } from 'src/utils/dtos'
+import { TextField, RestoreOnly } from 'src/utils/dtos'
+import { IsIn, IsEnum } from 'class-validator'
 import { BreedType } from '@prisma/client'
-import { IsEnum, IsIn, IsString } from 'class-validator'
 import { type Language, LANGUAGES_LIST } from 'src/utils/constants'
 
 export class BreedDto {
 	@IsIn(LANGUAGES_LIST)
 	language: Language
 
-	@IsString()
+	@TextField()
 	name: string
 
 	@IsEnum(BreedType)

@@ -1,5 +1,13 @@
 import {
+	CatalogGuard,
+	CanViewDeleted,
+	visibleFilter,
+	visibleRecord,
+} from '../catalog'
+import { FindManyFilter } from 'src/utils/dtos'
+import {
 	Body,
+	UseGuards,
 	Controller,
 	Delete,
 	Get,
@@ -10,9 +18,6 @@ import {
 } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
-import { OptionalParseBoolPipe } from 'src/pipes/optional-parse-bool.pipe'
-import { type Language } from 'src/utils/constants'
-import { getMemStart, logUsedMemory } from 'src/utils/functions'
 import { HeaderNavbarLinkDto } from './header-navbar-link.dto'
 import { HeaderNavbarLinkService } from './header-navbar-link.service'
 
@@ -21,36 +26,40 @@ export class HeaderNavbarLinkController {
 	constructor(private readonly service: HeaderNavbarLinkService) {}
 
 	@Get()
-	async findMany(
-		@Query('language') language?: Language,
-		@Query('isDeleted', OptionalParseBoolPipe) isDeleted?: boolean
+	@UseGuards(CatalogGuard)
+	findMany(
+		@Query() filter: FindManyFilter,
+		@CanViewDeleted([Role.headerNavbarLinkPut, Role.headerNavbarLinkDelete])
+		editor: boolean
 	) {
-		return await this.service.findMany({ language, isDeleted })
+		return this.service.findMany(visibleFilter(filter, editor))
 	}
 
 	@Get(':id')
-	async findById(@Param('id') id: string) {
-		const memStart = getMemStart()
-		const response = await this.service.findById(id)
-		logUsedMemory(memStart, 'findById header-navbar-links')
-		return response
+	@UseGuards(CatalogGuard)
+	async findById(
+		@Param('id') id: string,
+		@CanViewDeleted([Role.headerNavbarLinkPut, Role.headerNavbarLinkDelete])
+		editor: boolean
+	) {
+		return visibleRecord(await this.service.findById(id, editor), editor)
 	}
 
 	@Post()
 	@Auth(Role.headerNavbarLinkPost)
-	async create(@Body() data: HeaderNavbarLinkDto) {
-		return await this.service.create(data)
+	create(@Body() data: HeaderNavbarLinkDto) {
+		return this.service.create(data)
 	}
 
 	@Put(':id')
 	@Auth(Role.headerNavbarLinkPut)
-	async change(@Param('id') id: string, @Body() data: HeaderNavbarLinkDto) {
-		return await this.service.change(id, data)
+	change(@Param('id') id: string, @Body() data: HeaderNavbarLinkDto) {
+		return this.service.change(id, data)
 	}
 
 	@Delete(':id')
 	@Auth(Role.headerNavbarLinkDelete)
 	async delete(@Param('id') id: string) {
-		return await this.service.delete(id)
+		return this.service.delete(id)
 	}
 }

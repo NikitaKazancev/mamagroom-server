@@ -1,43 +1,29 @@
-import { RestoreOnly } from 'src/utils/dtos'
-import { Type } from 'class-transformer'
-import { IsNumber, IsOptional, IsString } from 'class-validator'
-import { type RequiredFields } from 'src/utils/types'
+import {
+	IsNumber,
+	IsOptional,
+	IsString,
+	IsInt,
+	Min,
+	Max,
+	IsPositive,
+} from 'class-validator'
+import { DeletedFilter, Numeric, TextField, RestoreOnly } from 'src/utils/dtos'
 
-export class PriceDto {
-	@IsString()
-	breedId: string
-
-	@IsString()
-	procedureId: string
-
-	@IsNumber()
-	@IsOptional()
-	@Type(() => Number)
-	weight?: number
-
-	@IsNumber()
-	@Type(() => Number)
-	time: number
-
-	@IsNumber()
-	@Type(() => Number)
-	price: number
-
-	@IsNumber()
-	@IsOptional()
-	@Type(() => Number)
-	maxPrice?: number
-
-	@IsString()
-	@IsOptional()
-	description?: string
-
-	@RestoreOnly()
-	isDeleted?: boolean
+export class PriceFilter extends DeletedFilter {
+	@IsOptional() @TextField() breedId?: string
+	@IsOptional() @TextField() procedureId?: string
+	@IsOptional() @Numeric() @IsNumber() @Min(0) weight?: number
+	@IsOptional() @Numeric() @IsNumber() @IsPositive() time?: number
 }
 
-export type RequiredPriceDto = RequiredFields<PriceDto, 'weight' | 'time'>
-export type PriceDimensions = Pick<
-	Required<PriceDto>,
-	'breedId' | 'procedureId' | 'weight' | 'time'
->
+export class PriceDto {
+	@TextField() breedId: string
+	@TextField() procedureId: string
+	@IsOptional() @Numeric(true) @IsNumber() @Min(0) weight?: number | null
+	@Numeric() @IsNumber() @IsPositive() time: number
+	@Numeric() @IsInt() @Min(0) @Max(2147483647) price: number
+	@IsOptional() @Numeric(true) @IsInt() @Min(0) @Max(2147483647) maxPrice?:
+		number | null
+	@IsOptional() @IsString() description?: string
+	@RestoreOnly() isDeleted?: boolean
+}
