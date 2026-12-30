@@ -1,91 +1,172 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals'
-import { INestApplication, ValidationPipe } from '@nestjs/common'
-import { Test, TestingModule } from '@nestjs/testing'
+import { INestApplication } from '@nestjs/common'
+import { Test } from '@nestjs/testing'
+import { Role } from '@prisma/client'
+import { randomUUID } from 'node:crypto'
+import { hash } from 'argon2'
 import request from 'supertest'
 import { loginAdmin } from '../login-admin'
 import { PrismaService } from '../../src/prisma.service'
+import { configureApp } from '../../src/configure-app'
 import { AppModule } from '../../src/app.module'
 
-describe('Constant (e2e)', () => {
-	let app: INestApplication
-	let token: string
-
+describe('Constant API', () => {
+	let app: INestApplication, db: PrismaService, admin: string
+	const url = '/api/constants'
+	const key = { language: 'en', type: 'home-page', name: 'main-title' }
+	const row = { ...key, value: 'First' }
+	const http = () => request(app.getHttpServer())
+	const ids: string[] = []
+	async function editor(role: Role) {
+		const email = randomUUID() + '@example.test',
+			password = randomUUID()
+		const user = await db.user.create({
+			data: { email, password: await hash(password), roles: [role] },
+		})
+		ids.push(user.id)
+		const { body } = await http()
+			.post('/api/auth/login')
+			.send({ email, password })
+			.expect(201)
+		return 'Bearer ' + body.token
+	}
 	beforeAll(async () => {
-		const moduleFixture: TestingModule = await Test.createTestingModule({
+		const mod = await Test.createTestingModule({
 			imports: [AppModule],
 		}).compile()
-
-		app = moduleFixture.createNestApplication()
-		app.useGlobalPipes(new ValidationPipe({ whitelist: true }))
+		app = mod.createNestApplication()
+		configureApp(app)
 		await app.init()
-
-		token = await loginAdmin(app)
-		const key = { language: 'ru', type: 'home-page', name: 'main-title' }
-		await app.get(PrismaService).constant.upsert({
-			where: { language_type_name: key },
-			create: { ...key, value: 'Initial title' },
-			update: {},
-		})
+		db = app.get(PrismaService)
+		admin = 'Bearer ' + (await loginAdmin(app, '/api'))
 	})
-
 	afterAll(async () => {
-		await request(app.getHttpServer())
-			.delete('/delete-marked-for-deletion')
-			.set('Authorization', `Bearer ${token}`)
+		await db.user.deleteMany({ where: { id: { in: ids } } })
 		await app.close()
 	})
-
-	it('/constants (GET)', async () => {
-		const res = await request(app.getHttpServer())
-			.get('/constants')
-			.expect(200)
-		expect(Array.isArray(res.body)).toBe(true)
-	})
-
-	it('/constants (POST) с неверным токеном', async () => {
-		await request(app.getHttpServer())
-			.post('/constants')
-			.set('Authorization', 'Bearer wrong_token')
-			.send({ name: 'Test constant' })
-			.expect(401)
-	})
-
-	it('/constants (PUT) с неверным токеном', async () => {
-		await request(app.getHttpServer())
-			.put(`/constants`)
-			.set('Authorization', 'Bearer wrong_token')
-			.send({ name: 'Test constant' })
-			.expect(401)
-	})
-
-	it('/constants (PUT) с корректным токеном', async () => {
-		const data = {
-			language: 'ru',
-			type: 'home-page',
-			name: 'main-title',
-			value: 'TEST',
+	it('validates filters and requires the complete key for deletion', async () => {
+		for (const filter of [
+			{ language: 'fr' },
+			{ type: 'unknown' },
+			{ name: 'unknown' },
+			{ name: ['title', 'rating'] },
+			{ type: 'reviews', name: 'main-title' },
+		]) {
+			await http().get(url).query(filter).expect(400)
 		}
-
-		const res = await request(app.getHttpServer())
-			.put(`/constants`)
-			.set('Authorization', `Bearer ${token}`)
-			.send(data)
-			.expect(200)
-		expect(res.body).toMatchObject(data)
+		await http()
+			.delete(url)
+			.set('Authorization', admin)
+			.query({ language: 'ru' })
+			.expect(400)
 	})
-	it('/constants (PUT) с корректным токеном', async () => {
-		const data = {
-			language: 'ru',
-			type: 'home-page',
-			name: 'main-title',
-			value: 'МамагруМ',
+	it('rejects invalid keys and values before writing', async () => {
+		for (const data of [
+			{ ...row, value: '  ' },
+			{ ...row, value: 42 },
+			{ ...row, type: 'reviews' },
+			{ ...row, name: 'rating' },
+			{ ...row, language: 'de' },
+		]) {
+			await http().post(url).set('Authorization', admin).send(data).expect(400)
 		}
-
-		const res = await request(app.getHttpServer())
-			.put(`/constants`)
-			.set('Authorization', `Bearer ${token}`)
-			.send(data)
+	})
+	it('checks review scores, fractions and whole counts', async () => {
+		for (const [name, value] of [
+			['rating', '5.1'],
+			['clean-rating', '80'],
+			['personal-rating', '-1'],
+			['amount', '1.5'],
+			['personal-amount', '1e2'],
+			['clean-amount', 'NaN'],
+		]) {
+			await http()
+				.put(url)
+				.set('Authorization', admin)
+				.send({ ...key, type: 'reviews', name, value })
+				.expect(400)
+		}
+		for (const [name, value] of [
+			['rating', '4.9'],
+			['clean-rating', '0.8'],
+			['amount', '0'],
+		]) {
+			const dimensions = { ...key, type: 'reviews', name }
+			await http()
+				.post(url)
+				.set('Authorization', admin)
+				.send({ ...dimensions, value })
+				.expect(201)
+			await http()
+				.delete(url)
+				.set('Authorization', admin)
+				.query(dimensions)
+				.expect(200)
+		}
+	})
+	it('requires a session for writes', async () => {
+		await http().post(url).send(row).expect(401)
+		await http().put(url).send(row).expect(401)
+		await http().delete(url).query(key).expect(401)
+	})
+	it('supports first publish, independent translations, editing, deletion and recreation', async () => {
+		const creator = await editor('constantPost'),
+			editorToken = await editor('constantPut'),
+			remover = await editor('constantDelete')
+		await http().get(url).query(key).expect(200, [])
+		await http()
+			.put(url)
+			.set('Authorization', editorToken)
+			.send(row)
+			.expect(404)
+		await http()
+			.post(url)
+			.set('Authorization', editorToken)
+			.send(row)
+			.expect(403)
+		const results = await Promise.all(
+			[1, 2].map(() => http().post(url).set('Authorization', creator).send(row))
+		)
+		expect(results.map((r) => r.status).sort()).toEqual([201, 409])
+		await http().put(url).set('Authorization', creator).send(row).expect(403)
+		await http()
+			.delete(url)
+			.set('Authorization', editorToken)
+			.query(key)
+			.expect(403)
+		const ru = { ...key, language: 'ru' }
+		await http()
+			.post(url)
+			.set('Authorization', admin)
+			.send({ ...ru, value: 'RU' })
+			.expect(201)
+		await http()
+			.put(url)
+			.set('Authorization', editorToken)
+			.send({ ...row, value: 'Second' })
 			.expect(200)
-		expect(res.body).toMatchObject(data)
+		expect((await http().get(url).query(key).expect(200)).body).toMatchObject([
+			{ ...key, value: 'Second' },
+		])
+		expect((await http().get(url).query(ru).expect(200)).body).toMatchObject([
+			{ ...ru, value: 'RU' },
+		])
+		await http()
+			.delete(url)
+			.set('Authorization', remover)
+			.query(key)
+			.expect(200)
+		await http()
+			.delete(url)
+			.set('Authorization', remover)
+			.query(key)
+			.expect(404)
+		await http().post(url).set('Authorization', creator).send(row).expect(201)
+		for (const dimensions of [key, ru])
+			await http()
+				.delete(url)
+				.set('Authorization', admin)
+				.query(dimensions)
+				.expect(200)
 	})
 })

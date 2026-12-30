@@ -1,67 +1,67 @@
-import { Injectable } from '@nestjs/common'
-import { conflict, notFound } from 'src/utils/errors'
-import { ConstantDimensionsDto, ConstantDto } from './constant.dto'
+import {
+	BadRequestException,
+	ConflictException,
+	Injectable,
+	NotFoundException,
+} from '@nestjs/common'
+import { Prisma } from '@prisma/client'
+import {
+	ConstantDimensionsDto,
+	ConstantDto,
+	ConstantFilterDto,
+} from './constant.dto'
 import { ConstantRepository } from './constant.repository'
+import { constantNames } from './utils/constant.types'
+
+function validateKey({ type, name }: ConstantFilterDto) {
+	if (type && name && !constantNames[type].includes(name))
+		throw new BadRequestException('Unknown constant for this section')
+}
+
+function validateConstant(data: ConstantDto) {
+	validateKey(data)
+	const { type, name, value } = data
+	if (type !== 'reviews' || name === 'title') return
+	if (name.endsWith('amount')) {
+		if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))
+			throw new BadRequestException('Expected a non-negative integer')
+		return
+	}
+	const max = name === 'rating' ? 5 : 1
+	if (!/^\d+(?:\.\d+)?$/.test(value) || Number(value) > max)
+		throw new BadRequestException('Expected a rating between 0 and ' + max)
+}
 
 @Injectable()
 export class ConstantService {
 	constructor(private readonly repository: ConstantRepository) {}
-
-	async findMany(dimensions: ConstantDimensionsDto) {
-		return await this.repository.findMany(dimensions)
+	findMany(filter: ConstantFilterDto) {
+		validateKey(filter)
+		return this.repository.findMany(filter)
 	}
-
-	async findUnique(dimensions: ConstantDimensionsDto) {
-		return await this.checkExistence(dimensions)
+	create(data: ConstantDto) {
+		validateConstant(data)
+		return this.write(this.repository.create(data))
 	}
-
-	async create(constant: ConstantDto) {
-		const dimensions = this.dimensions(constant)
-		const constantInDb = await this.repository.findUnique(dimensions)
-		if (constantInDb) {
-			conflict(
-				`constant by dimensions = ${dimensions}`,
-				ConstantService.name
-			)
-		}
-
-		return await this.repository.create(constant)
+	change(data: ConstantDto) {
+		validateConstant(data)
+		return this.write(this.repository.change(data))
 	}
-
-	async change(constant: ConstantDto) {
-		const dimensions = this.dimensions(constant)
-		await this.checkExistence(dimensions)
-
-		return await this.repository.change(dimensions, constant)
+	delete(key: ConstantDimensionsDto) {
+		validateKey(key)
+		return this.write(this.repository.delete(key))
 	}
-
-	async delete(dimensions: ConstantDimensionsDto) {
-		await this.checkExistence(dimensions)
-
-		return await this.repository.delete(dimensions)
-	}
-
-	async checkExistence(dimensions: ConstantDimensionsDto) {
-		if (!dimensions) {
-			notFound(`dimensions are undefined`, ConstantService.name)
-		}
-
-		const constant = await this.repository.findUnique(dimensions)
-		if (!constant) {
-			notFound(
-				`constant by dimensions = ${dimensions}`,
-				ConstantService.name
-			)
-		}
-
-		return constant
-	}
-
-	private dimensions(constant: ConstantDto): ConstantDimensionsDto {
-		return {
-			language: constant.language,
-			type: constant.type,
-			name: constant.name,
+	private async write<T>(query: Promise<T>) {
+		try {
+			return await query
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				if (error.code === 'P2002')
+					throw new ConflictException('Constant already exists')
+				if (error.code === 'P2025')
+					throw new NotFoundException('Constant not found')
+			}
+			throw error
 		}
 	}
 }

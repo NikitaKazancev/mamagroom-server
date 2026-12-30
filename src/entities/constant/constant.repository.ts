@@ -1,48 +1,31 @@
 import { Injectable } from '@nestjs/common'
-import { PrismaReadService, PrismaService } from 'src/prisma.service'
-import { ConstantDimensionsDto, ConstantDto } from './constant.dto'
-
+import { PrismaService } from 'src/prisma.service'
+import {
+	ConstantDimensionsDto,
+	ConstantDto,
+	ConstantFilterDto,
+} from './constant.dto'
 @Injectable()
 export class ConstantRepository {
-	constructor(
-		private readonly prisma: PrismaService,
-		private readonly prismaRead: PrismaReadService
-	) {}
+	constructor(private readonly db: PrismaService) {}
 
-	findMany(dimensions: Partial<ConstantDimensionsDto>) {
-		return this.prismaRead.constant.findMany({
-			where: {
-				...dimensions,
-			},
+	// A stale read after editing would repopulate the Next.js cache for 30 minutes.
+	findMany(where: ConstantFilterDto) {
+		return this.db.constant.findMany({
+			where,
+			orderBy: [{ language: 'asc' }, { type: 'asc' }, { name: 'asc' }],
 		})
 	}
-
-	findUnique(dimensions: ConstantDimensionsDto) {
-		return this.prismaRead.constant.findUnique({
-			where: {
-				language_type_name: dimensions,
-			},
+	create(data: ConstantDto) {
+		return this.db.constant.create({ data })
+	}
+	change({ value, ...key }: ConstantDto) {
+		return this.db.constant.update({
+			where: { language_type_name: key },
+			data: { value },
 		})
 	}
-
-	create(constant: ConstantDto) {
-		return this.prisma.constant.create({ data: constant })
-	}
-
-	change(dimensions: ConstantDimensionsDto, constant: ConstantDto) {
-		return this.prisma.constant.update({
-			where: {
-				language_type_name: dimensions,
-			},
-			data: constant,
-		})
-	}
-
-	delete(dimensions: ConstantDimensionsDto) {
-		return this.prisma.constant.delete({
-			where: {
-				language_type_name: dimensions,
-			},
-		})
+	delete(key: ConstantDimensionsDto) {
+		return this.db.constant.delete({ where: { language_type_name: key } })
 	}
 }

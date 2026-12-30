@@ -1,54 +1,32 @@
-import {
-	Body,
-	Controller,
-	Delete,
-	Get,
-	Post,
-	Put,
-	Query,
-} from '@nestjs/common'
+import { Body, Controller, Delete, Get, Post, Put, Query } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
-import { type Language } from 'src/utils/constants'
-import { getMemStart, logUsedMemory } from 'src/utils/functions'
-import { ConstantDto } from './constant.dto'
+import {
+	ConstantDimensionsDto,
+	ConstantDto,
+	ConstantFilterDto,
+} from './constant.dto'
 import { ConstantService } from './constant.service'
-
 @Controller('constants')
 export class ConstantController {
 	constructor(private readonly service: ConstantService) {}
-
 	@Get()
-	async findMany(
-		@Query('language') language?: Language,
-		@Query('type') type?: string,
-		@Query('name') name?: string
-	) {
-		const memStart = getMemStart()
-		const response = await this.service.findMany({ language, type, name })
-		logUsedMemory(memStart, 'findMany constants')
-		return response
+	findMany(@Query() filter: ConstantFilterDto) {
+		return this.service.findMany(filter)
 	}
-
 	@Post()
 	@Auth(Role.constantPost)
-	async create(@Body() data: ConstantDto) {
-		return await this.service.create(data)
+	create(@Body() data: ConstantDto) {
+		return this.service.create(data)
 	}
-
 	@Put()
 	@Auth(Role.constantPut)
-	async change(@Body() data: ConstantDto) {
-		return await this.service.change(data)
+	change(@Body() data: ConstantDto) {
+		return this.service.change(data)
 	}
-
 	@Delete()
 	@Auth(Role.constantDelete)
-	async delete(
-		@Query('language') language?: Language,
-		@Query('type') type?: string,
-		@Query('name') name?: string
-	) {
-		return await this.service.delete({ language, type, name })
+	delete(@Query() key: ConstantDimensionsDto) {
+		return this.service.delete(key)
 	}
 }

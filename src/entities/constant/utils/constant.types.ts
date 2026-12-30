@@ -1,46 +1,32 @@
-export const CONSTANT_TYPES_LIST = [
-	'home-page',
-	'vacancies-page',
-	'masters-page',
-	'dogs-page',
-	'cats-page',
-	'reviews',
-]
-export const CONSTANT_NAMES_LIST = [
-	'main-title',
-	'main-description',
+const page = ['main-title', 'main-description']
+const section = [
+	...page,
 	'about-us-title',
 	'about-us-description',
-	'procedures-for-dogs-title',
-	'procedures-for-dogs-description',
-	'procedures-for-cats-title',
-	'procedures-for-cats-description',
 	'values-title',
-	'title',
-	'rating',
-	'amount',
-	'personal-rating',
-	'personal-amount',
-	'clean-rating',
-	'clean-amount',
 ]
 
-export const CONSTANT_TYPES = {
-	homePage: 'home-page',
-	vacanciesPage: 'vacancies-page',
-	mastersPage: 'masters-page',
-	dogsPage: 'dogs-page',
-	catsPage: 'cats-page',
+export const constantNames: Record<string, readonly string[]> = {
+	'home-page': [
+		...section,
+		'procedures-for-dogs-title',
+		'procedures-for-dogs-description',
+		'procedures-for-cats-title',
+		'procedures-for-cats-description',
+	],
+	'dogs-page': section,
+	'cats-page': section,
+	'masters-page': section,
+	'vacancies-page': page,
+	reviews: [
+		'title',
+		'rating',
+		'amount',
+		'personal-rating',
+		'personal-amount',
+		'clean-rating',
+		'clean-amount',
+	],
 }
-
-export const CONSTANT_NAMES = {
-	mainTitle: 'main-title',
-	mainDescription: 'main-description',
-	aboutUsTitle: 'about-us-title',
-	aboutUsDescription: 'about-us-description',
-	proceduresForDogsTitle: 'procedures-for-dogs-title',
-	proceduresForDogsDescription: 'procedures-for-dogs-description',
-	proceduresForCatsTitle: 'procedures-for-cats-title',
-	proceduresForCatsDescription: 'procedures-for-cats-description',
-	valuesTitle: 'values-title',
-}
+export const types = Object.keys(constantNames)
+export const names = [...new Set(Object.values(constantNames).flat())]
