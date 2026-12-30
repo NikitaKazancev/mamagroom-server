@@ -1,10 +1,27 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '@prisma/client'
+import { readFileSync } from 'node:fs'
+import { checkServerIdentity } from 'node:tls'
 
 function adapter(connectionString: string | undefined) {
 	if (!connectionString) throw new Error('Missing PostgreSQL URL')
-	return new PrismaPg({ connectionString, connectionTimeoutMillis: 5000 })
+	const caFile = process.env.PG_TLS_CA_FILE
+	const serverName = process.env.PG_TLS_SERVER_NAME
+	if (caFile && new URL(connectionString).searchParams.has('sslmode')) {
+		throw new Error('Configure TLS either through PG_TLS_CA_FILE or sslmode')
+	}
+	return new PrismaPg({
+		connectionString,
+		connectionTimeoutMillis: 5000,
+		ssl: caFile ? {
+			rejectUnauthorized: true,
+			// Kubernetes updates the mounted bundle when Spilo renews a certificate.
+			get ca() { return readFileSync(caFile, 'utf8') },
+			checkServerIdentity: (host, certificate) =>
+				checkServerIdentity(serverName || host, certificate),
+		} : undefined,
+	})
 }
 
 const transactionOptions = {
