@@ -1,16 +1,13 @@
 import { Injectable } from '@nestjs/common'
-import { PrismaReadService, PrismaService } from 'src/prisma.service'
+import { PrismaService } from 'src/prisma.service'
 import { MainSliderDto, type RequiredMainSliderDto } from './main-slider.dto'
 
 @Injectable()
 export class MainSliderRepository {
-	constructor(
-		private readonly prisma: PrismaService,
-		private readonly prismaRead: PrismaReadService
-	) {}
+	constructor(private readonly prisma: PrismaService) {}
 
 	findMany({ isDeleted }: { isDeleted?: boolean }) {
-		return this.prismaRead.mainSlider.findMany({
+		return this.prisma.mainSlider.findMany({
 			where: {
 				isDeleted,
 			},
@@ -21,7 +18,7 @@ export class MainSliderRepository {
 	}
 
 	findById(id: string) {
-		return this.prismaRead.mainSlider.findUnique({
+		return this.prisma.mainSlider.findUnique({
 			where: {
 				id,
 			},
@@ -29,7 +26,7 @@ export class MainSliderRepository {
 	}
 
 	findMaxOrder() {
-		return this.prismaRead.mainSlider.aggregate({
+		return this.prisma.mainSlider.aggregate({
 			_max: {
 				order: true,
 			},
@@ -59,7 +56,7 @@ export class MainSliderRepository {
 			},
 		})
 
-		return await this.prisma.$transaction(async prisma => {
+		return await this.prisma.$transaction(async (prisma) => {
 			if (mainSliderInDb) {
 				await prisma.mainSlider.updateMany({
 					where: {

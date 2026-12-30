@@ -27,7 +27,7 @@ function image(folder, animal, base = 'seed-' + animal) {
 	if (!fs.existsSync(dest)) {
 		fs.copyFileSync(path.join(__dirname, 'fixtures', animal + '.webp'), dest, fs.constants.COPYFILE_EXCL)
 	}
-	return '/static/' + folder + '/' + filename
+	return filename
 }
 
 function constants(language) {

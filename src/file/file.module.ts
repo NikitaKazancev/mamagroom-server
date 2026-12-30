@@ -1,16 +1,11 @@
 import { Module } from '@nestjs/common'
-import { MulterModule } from '@nestjs/platform-express'
 import { FileController } from './file.controller'
 import { FileService } from './file.service'
+import { IMAGE_ROOT, STATIC_ROOT } from './utils/file.constants'
 
 @Module({
-	imports: [
-		MulterModule.register({
-			dest: './static',
-		}),
-	],
 	controllers: [FileController],
-	providers: [FileService],
+	providers: [FileService, { provide: IMAGE_ROOT, useValue: STATIC_ROOT }],
 	exports: [FileService],
 })
 export class FileModule {}

@@ -3,7 +3,7 @@ import { Module } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { ServeStaticModule } from '@nestjs/serve-static'
 import { GoogleRecaptchaModule } from '@nestlab/google-recaptcha'
-import { join } from 'path'
+import { STATIC_ROOT } from './file/utils/file.constants'
 import { AppController } from './app.controller'
 import { AuthModule } from './auth/auth.module'
 import { getGoogleRecaptchaConfig } from './auth/recaptcha/google.recaptcha'
@@ -24,7 +24,7 @@ import { FileModule } from './file/file.module'
 	imports: [
 		PrismaModule,
 		ServeStaticModule.forRoot({
-			rootPath: join(__dirname, '..', '..', 'static'),
+			rootPath: STATIC_ROOT,
 			serveRoot: '/api/static',
 		}),
 		ConfigModule.forRoot({

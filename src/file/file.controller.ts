@@ -2,63 +2,47 @@ import {
 	Controller,
 	Get,
 	Post,
+	Param,
 	Query,
 	UploadedFile,
 	UseInterceptors,
 } from '@nestjs/common'
 import { Role } from '@prisma/client'
+import { Equals, IsIn } from 'class-validator'
 import { Auth } from 'src/auth/decorators/auth.decorator'
 import { FileService } from './file.service'
-import {
-	FILE_NAMES,
-	FILE_PATHS,
-	type FileName,
-	type FilePath,
-} from './utils/file.constants'
-import { SaveFile } from './utils/file.interceptors'
+import { PAGES, type Page, type PagePath } from './utils/file.constants'
+import { ImageUpload } from './utils/file.interceptors'
+
+class BackgroundQuery {
+	@IsIn(PAGES.map((page) => 'pages/' + page))
+	path: PagePath
+
+	@Equals('main-bg')
+	name: string
+}
+class PageParams {
+	@IsIn(PAGES)
+	page: Page
+}
 
 @Controller('files')
 export class FileController {
-	constructor(private readonly fileService: FileService) {}
-
+	constructor(private readonly files: FileService) {}
 	@Get()
-	async findOne(@Query('path') path: FilePath, @Query('name') name: FileName) {
-		const fileUrl = await this.fileService.findOne(path, name)
-		return { fileUrl }
+	async findOne(@Query() query: BackgroundQuery) {
+		return { fileUrl: await this.files.background(query.path) }
 	}
 
-	@Post(`${FILE_PATHS.mainPage}/${FILE_NAMES.mainBg}`)
+	@Post('pages/:page/main-bg')
 	@Auth(Role.filePostPut)
-	@UseInterceptors(
-		SaveFile({ path: FILE_PATHS.mainPage, name: FILE_NAMES.mainBg })
-	)
-	saveHomePageMainBg(@UploadedFile() file: Express.Multer.File) {}
-
-	@Post(`${FILE_PATHS.vacanciesPage}/${FILE_NAMES.mainBg}`)
-	@Auth(Role.filePostPut)
-	@UseInterceptors(
-		SaveFile({ path: FILE_PATHS.vacanciesPage, name: FILE_NAMES.mainBg })
-	)
-	saveVacanciesPageMainBg(@UploadedFile() file: Express.Multer.File) {}
-
-	@Post(`${FILE_PATHS.mastersPage}/${FILE_NAMES.mainBg}`)
-	@Auth(Role.filePostPut)
-	@UseInterceptors(
-		SaveFile({ path: FILE_PATHS.mastersPage, name: FILE_NAMES.mainBg })
-	)
-	saveMastersPageMainBg(@UploadedFile() file: Express.Multer.File) {}
-
-	@Post(`${FILE_PATHS.dogsPage}/${FILE_NAMES.mainBg}`)
-	@Auth(Role.filePostPut)
-	@UseInterceptors(
-		SaveFile({ path: FILE_PATHS.dogsPage, name: FILE_NAMES.mainBg })
-	)
-	saveDogsPageMainBg(@UploadedFile() file: Express.Multer.File) {}
-
-	@Post(`${FILE_PATHS.catsPage}/${FILE_NAMES.mainBg}`)
-	@Auth(Role.filePostPut)
-	@UseInterceptors(
-		SaveFile({ path: FILE_PATHS.catsPage, name: FILE_NAMES.mainBg })
-	)
-	saveCatsPageMainBg(@UploadedFile() file: Express.Multer.File) {}
+	@UseInterceptors(ImageUpload)
+	async save(
+		@Param() params: PageParams,
+		@UploadedFile() file: Express.Multer.File
+	) {
+		return {
+			fileUrl: await this.files.saveBackground(`pages/${params.page}`, file),
+		}
+	}
 }

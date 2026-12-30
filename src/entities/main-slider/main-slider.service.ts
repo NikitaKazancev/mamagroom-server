@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { MainSlider } from '@prisma/client'
-import { FILE_PATHS } from 'src/file/utils/file.constants'
+import { imageUrl } from 'src/file/utils/file.functions'
 import { IMAGE_NOT_FOUND_URL } from 'src/utils/constants'
 import { notFound } from 'src/utils/errors'
 import { MainSliderDto, type RequiredMainSliderDto } from './main-slider.dto'
@@ -13,9 +13,9 @@ export class MainSliderService {
 	async findMany({ isDeleted }: { isDeleted?: boolean }) {
 		let data = await this.repository.findMany({ isDeleted })
 
-		data = data.map(mainSlider => ({
+		data = data.map((mainSlider) => ({
 			...mainSlider,
-			imageName: this.fullFileName(mainSlider.imageName),
+			imageName: imageUrl('main-slider', mainSlider.imageName),
 		}))
 
 		return data
@@ -24,32 +24,22 @@ export class MainSliderService {
 	async findById(id: string) {
 		const data = await this.checkExistence(id)
 
-		data.imageName = this.fullFileName(data.imageName)
+		data.imageName = imageUrl('main-slider', data.imageName)
 
 		return data
 	}
 
-	async create(mainSlider: MainSliderDto, file?: Express.Multer.File) {
-		mainSlider.imageName = undefined
-		if (file) {
-			mainSlider.imageName = file?.filename
-		}
+	async create(mainSlider: MainSliderDto, filename?: string) {
+		mainSlider.imageName = filename
 
 		const filledMainSlider = await this.fillRequiredFields(mainSlider)
 		return await this.repository.create(filledMainSlider)
 	}
 
-	async change(
-		id: string,
-		mainSlider: MainSliderDto,
-		file?: Express.Multer.File
-	) {
+	async change(id: string, mainSlider: MainSliderDto, filename?: string) {
 		const mainSliderInDb = await this.checkExistence(id)
 
-		mainSlider.imageName = undefined
-		if (file) {
-			mainSlider.imageName = file?.filename
-		}
+		mainSlider.imageName = filename
 
 		const filledMainSlider = this.fillRequiredFieldsByObject(
 			mainSlider,
@@ -67,10 +57,6 @@ export class MainSliderService {
 		await this.checkExistence(id)
 
 		return await this.repository.markToDelete(id)
-	}
-
-	private fullFileName(fileName: string) {
-		return `/static/${FILE_PATHS.mainSlider}/${fileName}`
 	}
 
 	private async fillRequiredFields(

@@ -1,3 +1,5 @@
+import { FileService } from 'src/file/file.service'
+import { imageUrl } from 'src/file/utils/file.functions'
 import {
 	Body,
 	Controller,
@@ -12,16 +14,18 @@ import {
 } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
-import { SaveFile } from 'src/file/utils/file.interceptors'
+import { ImageUpload } from 'src/file/utils/file.interceptors'
 import { OptionalParseBoolPipe } from 'src/pipes/optional-parse-bool.pipe'
 import { type Language } from 'src/utils/constants'
-import { getMemStart, logUsedMemory } from 'src/utils/functions'
 import { MasterDto } from './master.dto'
 import { MasterService } from './master.service'
 
 @Controller('masters')
 export class MasterController {
-	constructor(private readonly service: MasterService) {}
+	constructor(
+		private readonly service: MasterService,
+		private readonly files: FileService
+	) {}
 
 	@Get()
 	async findMany(
@@ -38,32 +42,33 @@ export class MasterController {
 
 	@Post()
 	@Auth(Role.masterPost)
-	@UseInterceptors(SaveFile({ path: 'masters' }))
+	@UseInterceptors(ImageUpload)
 	async create(
 		@Body() data: MasterDto,
 		@UploadedFile() file?: Express.Multer.File
 	) {
-		return await this.service.create(data, file)
+		return this.files.withImage('masters', file, (filename) =>
+			this.service.create(data, filename)
+		)
 	}
 
 	@Put(':id')
 	@Auth(Role.masterPut)
-	@UseInterceptors(SaveFile({ path: 'masters' }))
+	@UseInterceptors(ImageUpload)
 	async change(
 		@Param('id') id: string,
 		@Body() data: MasterDto,
 		@UploadedFile() file?: Express.Multer.File
 	) {
-		const memStart = getMemStart()
-
-		const response = await this.service.change(id, data, file)
-		logUsedMemory(memStart, 'change masters')
-		return response
+		return this.files.withImage('masters', file, (filename) =>
+			this.service.change(id, data, filename)
+		)
 	}
 
 	@Delete(':id')
 	@Auth(Role.masterDelete)
 	async delete(@Param('id') id: string) {
-		return await this.service.delete(id)
+		const record = await this.service.delete(id)
+		return { ...record, imageName: imageUrl('masters', record.imageName) }
 	}
 }

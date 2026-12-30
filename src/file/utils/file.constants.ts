@@ -1,17 +1,9 @@
-export const FILE_NAMES = {
-	mainBg: 'main-bg',
-} as const
+import { join } from 'node:path'
 
-export const FILE_PATHS = {
-	mainSlider: 'main-slider',
-	values: 'values',
-	masters: 'masters',
-	mainPage: `pages/home`,
-	vacanciesPage: 'pages/vacancies',
-	mastersPage: 'pages/masters',
-	dogsPage: 'pages/dogs',
-	catsPage: 'pages/cats',
-} as const
-
-export type FileName = (typeof FILE_NAMES)[keyof typeof FILE_NAMES]
-export type FilePath = (typeof FILE_PATHS)[keyof typeof FILE_PATHS]
+export const STATIC_ROOT = join(process.cwd(), 'static')
+export const IMAGE_ROOT = Symbol('IMAGE_ROOT')
+export const PAGES = ['home', 'masters', 'dogs', 'cats', 'vacancies'] as const
+export type Page = (typeof PAGES)[number]
+export type PagePath = `pages/${Page}`
+export type ImageFolder = 'masters' | 'values' | 'main-slider'
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024

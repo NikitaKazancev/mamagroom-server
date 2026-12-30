@@ -1,17 +1,14 @@
 import { Injectable } from '@nestjs/common'
-import { PrismaReadService, PrismaService } from 'src/prisma.service'
+import { PrismaService } from 'src/prisma.service'
 import { FindManyFilter } from 'src/utils/dtos'
 import { type RequiredValueDto } from './value.dto'
 
 @Injectable()
 export class ValueRepository {
-	constructor(
-		private readonly prisma: PrismaService,
-		private readonly prismaRead: PrismaReadService
-	) {}
+	constructor(private readonly prisma: PrismaService) {}
 
 	findMany(filter: FindManyFilter & { title?: string }) {
-		return this.prismaRead.value.findMany({
+		return this.prisma.value.findMany({
 			where: {
 				...filter,
 			},
@@ -22,7 +19,7 @@ export class ValueRepository {
 	}
 
 	findById(id: string) {
-		return this.prismaRead.value.findUnique({
+		return this.prisma.value.findUnique({
 			where: {
 				id,
 			},
@@ -30,7 +27,7 @@ export class ValueRepository {
 	}
 
 	findByTitle(title: string) {
-		return this.prismaRead.value.findUnique({
+		return this.prisma.value.findUnique({
 			where: {
 				title,
 			},
@@ -38,7 +35,7 @@ export class ValueRepository {
 	}
 
 	findMaxOrder() {
-		return this.prismaRead.value.aggregate({
+		return this.prisma.value.aggregate({
 			_max: {
 				order: true,
 			},
@@ -59,7 +56,7 @@ export class ValueRepository {
 	}
 
 	async changeWithOrder(id: string, value: RequiredValueDto) {
-		const valueInDb = await this.prismaRead.value.count({
+		const valueInDb = await this.prisma.value.count({
 			where: {
 				id: {
 					not: id,
@@ -69,7 +66,7 @@ export class ValueRepository {
 			},
 		})
 
-		return await this.prisma.$transaction(async prisma => {
+		return await this.prisma.$transaction(async (prisma) => {
 			if (valueInDb) {
 				await prisma.value.updateMany({
 					where: {

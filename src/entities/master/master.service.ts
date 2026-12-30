@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { FILE_PATHS } from 'src/file/utils/file.constants'
+import { imageUrl } from 'src/file/utils/file.functions'
 import { FindManyFilter } from 'src/utils/dtos'
 import { conflict, notFound } from 'src/utils/errors'
 import { MasterDto } from './master.dto'
@@ -12,9 +12,9 @@ export class MasterService {
 	async findMany(filter: FindManyFilter) {
 		let data = await this.repository.findMany(filter)
 
-		data = data.map(master => ({
+		data = data.map((master) => ({
 			...master,
-			imageName: this.fullFileName(master.imageName),
+			imageName: imageUrl('masters', master.imageName),
 		}))
 
 		return data
@@ -23,32 +23,26 @@ export class MasterService {
 	async findById(id: string) {
 		const data = await this.checkExistence(id)
 
-		data.imageName = this.fullFileName(data.imageName)
+		data.imageName = imageUrl('masters', data.imageName)
 
 		return data
 	}
 
-	async create(master: MasterDto, file?: Express.Multer.File) {
+	async create(master: MasterDto, filename?: string) {
 		await this.checkUniqFields(master)
 
-		master.imageName = undefined
-		if (file) {
-			master.imageName = file?.filename
-		}
+		master.imageName = filename
 
 		return await this.repository.create(master)
 	}
 
-	async change(id: string, master: MasterDto, file?: Express.Multer.File) {
+	async change(id: string, master: MasterDto, filename?: string) {
 		const masterInDb = await this.checkExistence(id)
 		if (masterInDb.name !== master.name) {
 			await this.checkUniqFields(master)
 		}
 
-		master.imageName = undefined
-		if (file) {
-			master.imageName = file?.filename
-		}
+		master.imageName = filename
 
 		return await this.repository.change(id, master)
 	}
@@ -70,10 +64,6 @@ export class MasterService {
 		}
 
 		return master
-	}
-
-	private fullFileName(fileName: string) {
-		return `/static/${FILE_PATHS.masters}/${fileName}`
 	}
 
 	private async checkUniqFields(master: MasterDto) {

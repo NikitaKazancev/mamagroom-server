@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { Value } from '@prisma/client'
-import { FILE_PATHS } from 'src/file/utils/file.constants'
+import { imageUrl } from 'src/file/utils/file.functions'
 import { IMAGE_NOT_FOUND_URL } from 'src/utils/constants'
 import { FindManyFilter } from 'src/utils/dtos'
 import { conflict, notFound } from 'src/utils/errors'
@@ -14,9 +14,9 @@ export class ValueService {
 	async findMany(filter: FindManyFilter) {
 		let data = await this.repository.findMany(filter)
 
-		data = data.map(value => ({
+		data = data.map((value) => ({
 			...value,
-			imageName: this.fullFileName(value.imageName),
+			imageName: imageUrl('values', value.imageName),
 		}))
 
 		return data
@@ -25,34 +25,28 @@ export class ValueService {
 	async findById(id: string) {
 		const data = await this.checkExistence(id)
 
-		data.imageName = this.fullFileName(data.imageName)
+		data.imageName = imageUrl('values', data.imageName)
 
 		return data
 	}
 
-	async create(value: ValueDto, file?: Express.Multer.File) {
+	async create(value: ValueDto, filename?: string) {
 		await this.checkUniqFields(value)
 
 		value.order = undefined
-		value.imageName = undefined
-		if (file) {
-			value.imageName = file?.filename
-		}
+		value.imageName = filename
 
 		const filledValue = await this.fillRequiredFields(value)
 		return await this.repository.create(filledValue)
 	}
 
-	async change(id: string, value: ValueDto, file?: Express.Multer.File) {
+	async change(id: string, value: ValueDto, filename?: string) {
 		const valueInDb = await this.checkExistence(id)
 		if (valueInDb.title !== value.title) {
 			await this.checkUniqFields(value)
 		}
 
-		value.imageName = undefined
-		if (file) {
-			value.imageName = file?.filename
-		}
+		value.imageName = filename
 
 		const filledValue = this.fillRequiredFieldsByObject(value, valueInDb)
 
@@ -67,10 +61,6 @@ export class ValueService {
 		await this.checkExistence(id)
 
 		return await this.repository.markToDelete(id)
-	}
-
-	private fullFileName(fileName: string) {
-		return `/static/${FILE_PATHS.values}/${fileName}`
 	}
 
 	async checkExistence(id: string) {
@@ -96,9 +86,7 @@ export class ValueService {
 		return valueInDb
 	}
 
-	private async fillRequiredFields(
-		value: ValueDto
-	): Promise<RequiredValueDto> {
+	private async fillRequiredFields(value: ValueDto): Promise<RequiredValueDto> {
 		let order = value.order
 		if (!order) {
 			const aggregation = await this.repository.findMaxOrder()
