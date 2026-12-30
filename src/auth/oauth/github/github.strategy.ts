@@ -2,31 +2,23 @@ import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { PassportStrategy } from '@nestjs/passport'
 import { Strategy } from 'passport-github2'
-import { GithubUser } from './github.service'
+import { identity, type OAuthProfile, stateStore } from '../profile'
 
 @Injectable()
 export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
-	constructor(private readonly configService: ConfigService) {
-		super({
-			clientID: configService.get('GITHUB_OAUTH_CLIENT_ID'),
-			clientSecret: configService.get('GITHUB_OAUTH_CLIENT_SECRET'),
-			callbackURL: configService.get('GITHUB_OAUTH_CALLBACK_URL'),
+	constructor(config: ConfigService) {
+		const options = {
+			clientID: config.getOrThrow<string>('GITHUB_OAUTH_CLIENT_ID'),
+			clientSecret: config.getOrThrow<string>('GITHUB_OAUTH_CLIENT_SECRET'),
+			callbackURL: config.getOrThrow<string>('GITHUB_OAUTH_CALLBACK_URL'),
+			store: stateStore('github', config.get('NODE_ENV') === 'production'),
 			scope: ['user:email'],
-		})
+			allRawEmails: true,
+		}
+		super(options)
 	}
 
-	async validate(
-		accessToken: string,
-		refreshToken: string,
-		profile: any,
-		done: any
-	): Promise<any> {
-		const { username, emails } = profile
-		const user: GithubUser = {
-			email: emails[0].value,
-			username,
-			accessToken,
-		}
-		done(null, user)
+	validate(_access: string, _refresh: string, profile: OAuthProfile) {
+		return identity('github', profile)
 	}
 }

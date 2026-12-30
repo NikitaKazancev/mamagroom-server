@@ -2,34 +2,22 @@ import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { PassportStrategy } from '@nestjs/passport'
 import { Strategy } from 'passport-google-oauth20'
-import { GoogleUser } from './google.service'
+import { identity, type OAuthProfile, stateStore } from '../profile'
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
-	constructor(private configService: ConfigService) {
-		super({
-			clientID: configService.get('GOOGLE_OAUTH_CLIENT_ID'),
-			clientSecret: configService.get('GOOGLE_OAUTH_CLIENT_SECRET'),
-			callbackURL: configService.get('GOOGLE_OAUTH_CALLBACK_URL'),
+	constructor(config: ConfigService) {
+		const options = {
+			clientID: config.getOrThrow<string>('GOOGLE_OAUTH_CLIENT_ID'),
+			clientSecret: config.getOrThrow<string>('GOOGLE_OAUTH_CLIENT_SECRET'),
+			callbackURL: config.getOrThrow<string>('GOOGLE_OAUTH_CALLBACK_URL'),
+			store: stateStore('google', config.get('NODE_ENV') === 'production'),
 			scope: ['email', 'profile'],
-		})
+		}
+		super(options)
 	}
 
-	async validate(
-		accessToken: string,
-		refreshToken: string,
-		profile: any,
-		done: any
-	): Promise<any> {
-		const { name, emails } = profile
-
-		const user: GoogleUser = {
-			email: emails[0].value,
-			firstName: name.givenName,
-			lastName: name.familyName,
-			accessToken,
-		}
-
-		done(null, user)
+	validate(_access: string, _refresh: string, profile: OAuthProfile) {
+		return identity('google', profile)
 	}
 }

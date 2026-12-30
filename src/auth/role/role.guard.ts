@@ -1,8 +1,12 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common'
+import {
+	ForbiddenException,
+	CanActivate,
+	ExecutionContext,
+	Injectable,
+} from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { Role, User } from '@prisma/client'
 import { Request } from 'express'
-import { unauthorized } from 'src/utils/errors'
 
 @Injectable()
 export class RoleGuard implements CanActivate {
@@ -24,10 +28,10 @@ export class RoleGuard implements CanActivate {
 			return true
 		}
 
-		if (rolesToCheck.every(role => userRoles.has(role))) {
+		if (rolesToCheck.every((role) => userRoles.has(role))) {
 			return true
 		}
 
-		unauthorized('user has no access', RoleGuard.name)
+		throw new ForbiddenException()
 	}
 }

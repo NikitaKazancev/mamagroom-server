@@ -1,7 +1,6 @@
 import {
 	ArgumentsHost,
 	Catch,
-	ConflictException,
 	ExceptionFilter,
 	HttpException,
 	HttpStatus,
@@ -27,9 +26,9 @@ export class MyExceptionFilter implements ExceptionFilter {
 				? exception.getResponse()
 				: 'Internal server error'
 
-		const logMessage = `Error ${status} at ${request.method} ${request.url}: ${JSON.stringify(message)}`
+		const logMessage = `Error ${status} at ${request.method} ${request.path}`
 
-		if (exception instanceof ConflictException) {
+		if (status < 500) {
 			this.logger.warn(logMessage)
 		} else {
 			this.logger.error(logMessage)
@@ -38,7 +37,7 @@ export class MyExceptionFilter implements ExceptionFilter {
 		response.status(status).json({
 			statusCode: status,
 			timestamp: new Date().toISOString(),
-			path: request.url,
+			path: request.path,
 			message: typeof message === 'string' ? message : message['message'],
 		})
 	}

@@ -5,7 +5,10 @@ import { randomUUID } from 'node:crypto'
 import request from 'supertest'
 import { PrismaService } from '../src/prisma.service'
 
-export async function loginAdmin(app: INestApplication): Promise<string> {
+export async function loginAdmin(
+	app: INestApplication,
+	prefix = ''
+): Promise<string> {
 	const email = 'admin@example.test'
 	const password = randomUUID()
 	const account = { password: await hash(password), roles: [Role.fullAccess] }
@@ -15,7 +18,7 @@ export async function loginAdmin(app: INestApplication): Promise<string> {
 		update: account,
 	})
 	const response = await request(app.getHttpServer())
-		.post('/auth/login')
+		.post(prefix + '/auth/login')
 		.send({ email, password })
 		.expect(201)
 	return response.body.token

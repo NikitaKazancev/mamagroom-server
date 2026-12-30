@@ -1,60 +1,39 @@
 import { Injectable } from '@nestjs/common'
-import { PrismaReadService, PrismaService } from 'src/prisma.service'
+import { PrismaService } from 'src/prisma.service'
 import { FindManyFilter } from 'src/utils/dtos'
 import { UserDto } from './user.dto'
 
+export const publicUser = {
+	id: true,
+	email: true,
+	name: true,
+	roles: true,
+	isDeleted: true,
+	createdAt: true,
+	updatedAt: true,
+} as const
+
 @Injectable()
 export class UserRepository {
-	constructor(
-		private readonly prisma: PrismaService,
-		private readonly prismaRead: PrismaReadService
-	) {}
+	constructor(private readonly prisma: PrismaService) {}
 
-	findMany(filter: FindManyFilter & { email?: string }) {
-		return this.prismaRead.user.findMany({
-			where: {
-				...filter,
-			},
-		})
+	findMany(where: FindManyFilter) {
+		return this.prisma.user.findMany({ where, select: publicUser })
 	}
 
 	findById(id: string) {
-		return this.prismaRead.user.findUnique({
-			where: {
-				id,
-			},
-		})
+		return this.prisma.user.findUnique({ where: { id }, select: publicUser })
 	}
 
-	findByEmail(email: string) {
-		return this.prismaRead.user.findUnique({
-			where: {
-				email,
-			},
-		})
+	create(data: UserDto) {
+		return this.prisma.user.create({ data, select: publicUser })
 	}
 
-	create(user: UserDto) {
-		return this.prisma.user.create({
-			data: user,
-		})
-	}
-
-	change(id: string, user: UserDto) {
+	change(id: string, data: Partial<UserDto>) {
 		return this.prisma.user.update({
-			where: {
-				id,
-			},
-			data: user,
-		})
-	}
-
-	markToDelete(id: string) {
-		return this.prisma.user.update({
-			where: {
-				id,
-			},
-			data: { isDeleted: true },
+			where: { id },
+			data: { ...data, sessions: { deleteMany: {} } },
+			select: publicUser,
 		})
 	}
 }

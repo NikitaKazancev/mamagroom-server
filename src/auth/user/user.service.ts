@@ -1,7 +1,12 @@
-import { Injectable } from '@nestjs/common'
+import {
+	ConflictException,
+	ForbiddenException,
+	Injectable,
+	NotFoundException,
+} from '@nestjs/common'
+import { Prisma, Role } from '@prisma/client'
 import { hash } from 'argon2'
 import { FindManyFilter } from 'src/utils/dtos'
-import { conflict, notFound } from 'src/utils/errors'
 import { UserDto } from './user.dto'
 import { UserRepository } from './user.repository'
 
@@ -9,74 +14,55 @@ import { UserRepository } from './user.repository'
 export class UserService {
 	constructor(private readonly repository: UserRepository) {}
 
-	async findMany(filter: FindManyFilter) {
-		return await this.repository.findMany(filter)
+	findMany(filter: FindManyFilter) {
+		return this.repository.findMany(filter)
 	}
 
 	async findById(id: string) {
-		return await this.checkExistence(id)
-	}
-
-	async findByEmail(email: string) {
-		return await this.repository.findByEmail(email)
-	}
-
-	async findOrCreate(user: UserDto) {
-		console.log(user)
-		const userInDb = await this.findByEmail(user.email)
-		if (userInDb) {
-			return userInDb
-		}
-
-		user.password = await hash(user.password)
-		return await this.repository.create(user)
-	}
-
-	async create(user: UserDto) {
-		await this.checkUniqFields(user)
-
-		user.password = await hash(user.password)
-
-		return await this.repository.create(user)
-	}
-
-	async change(id: string, user: UserDto) {
-		const userInDb = await this.checkExistence(id)
-		if (userInDb.email !== user.email) {
-			await this.checkUniqFields(user)
-		}
-
-		user.password = await hash(user.password)
-
-		return await this.repository.change(id, user)
-	}
-
-	async delete(id: string) {
-		await this.checkExistence(id)
-
-		return await this.repository.markToDelete(id)
-	}
-
-	async checkExistence(id: string) {
-		if (!id) {
-			notFound(`id is undefined`, UserService.name)
-		}
-
 		const user = await this.repository.findById(id)
-		if (!user) {
-			notFound(`user by id = ${id}`, UserService.name)
-		}
-
+		if (!user) throw new NotFoundException('User not found')
 		return user
 	}
 
-	private async checkUniqFields(user: UserDto) {
-		const userInDb = await this.repository.findByEmail(user.email)
-
-		if (userInDb) {
-			conflict(`user by email = ${user.email}`, UserService.name)
+	// Delegated editors cannot grant or modify privileges they do not have.
+	private checkRoles(actor: Role[], roles: Role[]) {
+		if (
+			!actor.includes(Role.fullAccess) &&
+			roles.some((role) => !actor.includes(role))
+		) {
+			throw new ForbiddenException()
 		}
+	}
 
-		return userInDb
+	async create(user: UserDto, actor: Role[] = []) {
+		this.checkRoles(actor, user.roles ?? [])
+		const password = await hash(user.password)
+		return this.save(this.repository.create({ ...user, password }))
+	}
+
+	async change(id: string, user: UserDto, actor: Role[]) {
+		const current = await this.findById(id)
+		this.checkRoles(actor, [...current.roles, ...(user.roles ?? [])])
+		const password = await hash(user.password)
+		return this.save(this.repository.change(id, { ...user, password }))
+	}
+
+	async delete(id: string, actor: Role[]) {
+		this.checkRoles(actor, (await this.findById(id)).roles)
+		return this.save(this.repository.change(id, { isDeleted: true }))
+	}
+
+	private async save<T>(operation: Promise<T>) {
+		try {
+			return await operation
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				if (error.code === 'P2002')
+					throw new ConflictException('Email already in use')
+				if (error.code === 'P2025')
+					throw new NotFoundException('User not found')
+			}
+			throw error
+		}
 	}
 }

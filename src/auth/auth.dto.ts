@@ -1,9 +1,22 @@
-import { IsEmail, IsString } from 'class-validator'
+import { Transform } from 'class-transformer'
+import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator'
 
 export class AuthDto {
+	@Transform(({ value }) =>
+		typeof value === 'string' ? value.trim().toLowerCase() : value
+	)
 	@IsEmail()
 	email: string
 
 	@IsString()
+	@MinLength(1)
+	@MaxLength(256)
 	password: string
+}
+
+export class RegisterDto extends AuthDto {
+	@IsString()
+	@MaxLength(256)
+	@MinLength(12)
+	declare password: string
 }

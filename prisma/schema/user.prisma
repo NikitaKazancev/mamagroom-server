@@ -1,4 +1,17 @@
+model AuthSession {
+   id        String   @id @default(uuid())
+   userId    String   @map("user_id")
+   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+   expiresAt DateTime @map("expires_at")
+
+   @@index([userId])
+   @@index([expiresAt])
+   @@map("auth_sessions")
+}
+
 model User {
+   oauthIdentity String? @unique @map("oauth_identity")
+   sessions AuthSession[]
    id       String  @id @default(cuid())
    email    String  @unique
    name     String?

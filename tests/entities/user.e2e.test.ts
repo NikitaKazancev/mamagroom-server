@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals'
 import { INestApplication, ValidationPipe } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing'
-import { verify } from 'argon2'
 import request from 'supertest'
 import { loginAdmin } from '../login-admin'
 import { AppModule } from '../../src/app.module'
@@ -56,7 +55,7 @@ describe('User (e2e)', () => {
 	it('/users (POST) с корректным токеном', async () => {
 		const data = {
 			email: 'test@test.ru',
-			password: '123',
+			password: 'Example-Test-123',
 			roles: ['userGet'],
 		}
 
@@ -70,7 +69,7 @@ describe('User (e2e)', () => {
 			email: data.email,
 			roles: data.roles,
 		})
-		expect(await verify(res.body.password, '123')).toBe(true)
+		expect(res.body).not.toHaveProperty('password')
 	})
 
 	it('/users/id (PUT) с неверным токеном', async () => {
@@ -84,7 +83,7 @@ describe('User (e2e)', () => {
 	it('/users/id (PUT) с корректным токеном', async () => {
 		const data = {
 			email: 'test2@test.ru',
-			password: '234',
+			password: 'Example-Test-234',
 			roles: ['userPost'],
 		}
 
@@ -97,7 +96,7 @@ describe('User (e2e)', () => {
 			email: data.email,
 			roles: data.roles,
 		})
-		expect(await verify(res.body.password, '234')).toBe(true)
+		expect(res.body).not.toHaveProperty('password')
 	})
 
 	it('/users/:id (DELETE) с неверным токеном', async () => {

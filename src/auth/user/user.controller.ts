@@ -1,3 +1,4 @@
+import { CurrentUser } from '../decorators/current-user.decorator'
 import {
 	Body,
 	Controller,
@@ -34,19 +35,23 @@ export class UserController {
 
 	@Post()
 	@Auth(Role.userPost)
-	async create(@Body() data: UserDto) {
-		return await this.service.create(data)
+	async create(@Body() data: UserDto, @CurrentUser('roles') roles: Role[]) {
+		return await this.service.create(data, roles)
 	}
 
 	@Put(':id')
 	@Auth(Role.userPut)
-	async change(@Param('id') id: string, @Body() data: UserDto) {
-		return await this.service.change(id, data)
+	async change(
+		@Param('id') id: string,
+		@Body() data: UserDto,
+		@CurrentUser('roles') roles: Role[]
+	) {
+		return await this.service.change(id, data, roles)
 	}
 
 	@Delete(':id')
 	@Auth(Role.userDelete)
-	async delete(@Param('id') id: string) {
-		return await this.service.delete(id)
+	async delete(@Param('id') id: string, @CurrentUser('roles') roles: Role[]) {
+		return await this.service.delete(id, roles)
 	}
 }

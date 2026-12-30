@@ -1,117 +1,94 @@
-import { Injectable, Logger } from '@nestjs/common'
-import { ConfigService } from '@nestjs/config'
+import {
+	ConflictException,
+	Injectable,
+	UnauthorizedException,
+} from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
-import { User } from '@prisma/client'
-import { verify } from 'argon2'
-import { Response } from 'express'
-import { UserService } from 'src/auth/user/user.service'
-import { notFound, unauthorized } from 'src/utils/errors'
-import { AuthDto } from './auth.dto'
-import { GithubService, GithubUser } from './oauth/github/github.service'
-import { GoogleService, GoogleUser } from './oauth/google/google.service'
-import { YandexService, YandexUser } from './oauth/yandex/yandex.service'
+import { Prisma } from '@prisma/client'
+import { hash, verify } from 'argon2'
+import { randomBytes } from 'node:crypto'
+import { PrismaService } from 'src/prisma.service'
+import { AuthDto, RegisterDto } from './auth.dto'
+import type { identity } from './oauth/profile'
+import { publicUser } from './user/user.repository'
+import { UserService } from './user/user.service'
 
-export type OAuthUser = GoogleUser | GithubUser | YandexUser
+export type OAuthUser = ReturnType<typeof identity>
+type Account = Prisma.UserGetPayload<{ select: typeof publicUser }>
+export const lifetime = 7 * 24 * 60 * 60
 
 @Injectable()
 export class AuthService {
-	private readonly tokenConfig: {
-		name: string
-		expirationDays: number
-		httpOnly: boolean
-		domain: string
-		secure: boolean
-		sameSite: boolean | 'lax' | 'strict' | 'none'
-	} = {
-		name: 'token',
-		expirationDays: 7,
-		httpOnly: true,
-		domain: '',
-		secure: true,
-		sameSite: 'lax',
-	}
-	private readonly logger = new Logger(AuthService.name)
+	private readonly fallback = hash(randomBytes(32))
 
 	constructor(
-		private readonly userService: UserService,
-		private readonly githubService: GithubService,
-		private readonly yandexService: YandexService,
-		private readonly googleService: GoogleService,
-		private readonly jwtService: JwtService,
-		private readonly configService: ConfigService
-	) {
-		this.tokenConfig.domain = configService.get('DOMAIN')
-	}
+		private readonly users: UserService,
+		private readonly db: PrismaService,
+		private readonly jwt: JwtService
+	) {}
 
-	async login(data: AuthDto, res: Response) {
-		const user = await this.userService.findByEmail(data.email)
-		if (!user) notFound('user is not found', AuthService.name)
-
-		const passwordCorrect = await verify(user.password, data.password)
-		if (!passwordCorrect) {
-			return unauthorized('password is incorrect', AuthService.name)
-		}
-
-		return this.withNewToken(user, res)
-	}
-
-	async register(data: AuthDto, res: Response) {
-		const createdUser = await this.userService.create({ ...data, roles: [] })
-		return this.withNewToken(createdUser, res)
-	}
-
-	logout(res: Response) {
-		res.clearCookie(this.tokenConfig.name, {
-			httpOnly: this.tokenConfig.httpOnly,
-			domain: this.tokenConfig.domain,
-			secure: this.tokenConfig.secure,
-			sameSite: this.tokenConfig.sameSite,
+	async login(data: AuthDto) {
+		const account = await this.db.user.findUnique({
+			where: { email: data.email },
+			select: { ...publicUser, password: true },
 		})
-	}
-
-	async loginOAuth(user: OAuthUser, res: Response) {
-		if (!user) unauthorized('user is undefined by oauth', AuthService.name)
-
-		let userDto = undefined
-		if (this.googleService.isGoogleUser(user)) {
-			userDto = this.googleService.convertToGeneralUser(user)
-		} else if (this.githubService.isGithubUser(user)) {
-			userDto = this.githubService.convertToGeneralUser(user)
-		} else if (this.yandexService.isYandexUser(user)) {
-			userDto = this.yandexService.convertToGeneralUser(user)
-		}
-
-		const userInDb = await this.userService.findOrCreate(userDto)
-		this.logger.log(`User ${userInDb.email} logged in by OAuth`)
-
-		return this.withNewToken(userInDb, res)
-	}
-
-	private withNewToken(userData: User & { roles: string[] }, res: Response) {
-		const token = this.newToken(userData.email, userData.roles)
-
-		res.cookie(this.tokenConfig.name, token, {
-			expires: new Date(
-				Date.now() + this.tokenConfig.expirationDays * 24 * 60 * 60 * 1000
-			),
-			httpOnly: this.tokenConfig.httpOnly,
-			domain: this.tokenConfig.domain,
-			secure: this.tokenConfig.secure,
-			sameSite: this.tokenConfig.sameSite,
-		})
-
-		return {
-			...userData,
-			token,
-		}
-	}
-
-	private newToken(email: string, roles: string[]) {
-		return this.jwtService.sign(
-			{ email, roles },
-			{
-				expiresIn: `${this.tokenConfig.expirationDays}d`,
-			}
+		const matches = await verify(
+			account?.password ?? (await this.fallback),
+			data.password
 		)
+		if (!matches || !account || account.isDeleted)
+			throw new UnauthorizedException('Invalid credentials')
+		return this.issue(account)
+	}
+
+	async register({ email, password }: RegisterDto) {
+		return this.issue(await this.users.create({ email, password, roles: [] }))
+	}
+
+	async logout(sessionId: string) {
+		await this.db.authSession.deleteMany({ where: { id: sessionId } })
+	}
+
+	async loginOAuth(profile: OAuthUser) {
+		if (!profile?.oauthIdentity) throw new UnauthorizedException()
+		// Never link an existing password account using only a matching email.
+		try {
+			const user = await this.db.user.upsert({
+				where: { oauthIdentity: profile.oauthIdentity },
+				create: {
+					...profile,
+					password: await hash(randomBytes(32)),
+					roles: [],
+				},
+				update: {},
+				select: publicUser,
+			})
+			if (user.isDeleted) throw new UnauthorizedException()
+			return this.issue(user)
+		} catch (error) {
+			if (
+				error instanceof Prisma.PrismaClientKnownRequestError &&
+				error.code === 'P2002'
+			) {
+				throw new ConflictException('Sign in with the original login method')
+			}
+			throw error
+		}
+	}
+
+	private async issue(user: Account) {
+		const expiresAt = new Date(Date.now() + lifetime * 1000)
+		await this.db.authSession.deleteMany({
+			where: { expiresAt: { lte: new Date() } },
+		})
+		const session = await this.db.authSession.create({
+			data: { userId: user.id, expiresAt },
+		})
+		const token = this.jwt.sign(
+			{ sub: user.id, jti: session.id },
+			{ expiresIn: lifetime, algorithm: 'HS256' }
+		)
+		const { id, email, roles, name, createdAt, updatedAt, isDeleted } = user
+		return { id, email, roles, name, createdAt, updatedAt, isDeleted, token }
 	}
 }
