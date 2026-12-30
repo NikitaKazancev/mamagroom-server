@@ -1,5 +1,6 @@
+import { RestoreOnly } from 'src/utils/dtos'
 import { BreedType } from '@prisma/client'
-import { IsBoolean, IsEnum, IsIn, IsOptional, IsString } from 'class-validator'
+import { IsEnum, IsIn, IsString } from 'class-validator'
 import { type Language, LANGUAGES_LIST } from 'src/utils/constants'
 
 export class BreedDto {
@@ -12,7 +13,6 @@ export class BreedDto {
 	@IsEnum(BreedType)
 	type: BreedType
 
-	@IsOptional()
-	@IsBoolean()
+	@RestoreOnly()
 	isDeleted?: boolean
 }

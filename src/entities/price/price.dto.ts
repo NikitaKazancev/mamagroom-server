@@ -1,5 +1,6 @@
+import { RestoreOnly } from 'src/utils/dtos'
 import { Type } from 'class-transformer'
-import { IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator'
+import { IsNumber, IsOptional, IsString } from 'class-validator'
 import { type RequiredFields } from 'src/utils/types'
 
 export class PriceDto {
@@ -31,8 +32,7 @@ export class PriceDto {
 	@IsOptional()
 	description?: string
 
-	@IsOptional()
-	@IsBoolean()
+	@RestoreOnly()
 	isDeleted?: boolean
 }
 

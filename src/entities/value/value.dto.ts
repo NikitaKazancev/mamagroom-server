@@ -1,3 +1,4 @@
+import { RestoreOnly } from 'src/utils/dtos'
 import { Type } from 'class-transformer'
 import {
 	IsIn,
@@ -29,7 +30,7 @@ export class ValueDto {
 	@Type(() => Number)
 	order?: number
 
-	@IsOptional()
+	@RestoreOnly()
 	isDeleted?: boolean
 }
 

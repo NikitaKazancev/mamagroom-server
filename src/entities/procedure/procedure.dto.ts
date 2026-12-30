@@ -1,4 +1,5 @@
-import { IsBoolean, IsIn, IsOptional, IsString } from 'class-validator'
+import { RestoreOnly } from 'src/utils/dtos'
+import { IsIn, IsOptional, IsString } from 'class-validator'
 import { LANGUAGES_LIST, type Language } from 'src/utils/constants'
 
 export class ProcedureDto {
@@ -12,7 +13,6 @@ export class ProcedureDto {
 	@IsString()
 	description?: string
 
-	@IsOptional()
-	@IsBoolean()
+	@RestoreOnly()
 	isDeleted?: boolean
 }

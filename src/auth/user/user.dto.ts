@@ -2,16 +2,18 @@ import { Role } from '@prisma/client'
 import {
 	ArrayUnique,
 	IsArray,
-	IsBoolean,
+	IsEmail,
+	MinLength,
 	IsEnum,
 	IsOptional,
 	IsString,
 	MaxLength,
 	ValidateIf,
 } from 'class-validator'
-import { RegisterDto } from '../auth.dto'
+import { NormalizeEmail } from '../auth.dto'
+import { RestoreOnly } from 'src/utils/dtos'
 
-export class UserDto extends RegisterDto {
+class UserFields {
 	@IsString()
 	@MaxLength(150)
 	@IsOptional()
@@ -23,7 +25,27 @@ export class UserDto extends RegisterDto {
 	@IsEnum(Role, { each: true })
 	roles?: Role[]
 
-	@ValidateIf((_, value) => value !== undefined)
-	@IsBoolean()
+	@RestoreOnly()
 	isDeleted?: boolean
+}
+
+export class UserDto extends UserFields {
+	@NormalizeEmail()
+	@IsEmail()
+	email: string
+	@IsString()
+	@MinLength(12)
+	@MaxLength(256)
+	password: string
+}
+export class UpdateUserDto extends UserFields {
+	@ValidateIf((_, value) => value !== undefined)
+	@NormalizeEmail()
+	@IsEmail()
+	email?: string
+	@ValidateIf((_, value) => value !== undefined)
+	@IsString()
+	@MinLength(12)
+	@MaxLength(256)
+	password?: string
 }

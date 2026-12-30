@@ -14,7 +14,7 @@ import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
 import { SaveFile } from 'src/file/utils/file.interceptors'
 import { OptionalParseBoolPipe } from 'src/pipes/optional-parse-bool.pipe'
-import { getMemStart, logUsedMemory, toBoolean } from 'src/utils/functions'
+import { getMemStart, logUsedMemory } from 'src/utils/functions'
 import { MainSliderDto } from './main-slider.dto'
 import { MainSliderService } from './main-slider.service'
 
@@ -68,6 +68,5 @@ export class MainSliderController {
 
 	private castDataPropsTypes(data: MainSliderDto) {
 		data.order = Number(data.order)
-		data.isDeleted = toBoolean(data.isDeleted)
 	}
 }

@@ -15,7 +15,7 @@ import { Auth } from 'src/auth/decorators/auth.decorator'
 import { SaveFile } from 'src/file/utils/file.interceptors'
 import { OptionalParseBoolPipe } from 'src/pipes/optional-parse-bool.pipe'
 import { type Language } from 'src/utils/constants'
-import { getMemStart, logUsedMemory, toBoolean } from 'src/utils/functions'
+import { getMemStart, logUsedMemory } from 'src/utils/functions'
 import { MasterDto } from './master.dto'
 import { MasterService } from './master.service'
 
@@ -43,7 +43,6 @@ export class MasterController {
 		@Body() data: MasterDto,
 		@UploadedFile() file?: Express.Multer.File
 	) {
-		this.castDataPropsTypes(data)
 		return await this.service.create(data, file)
 	}
 
@@ -56,7 +55,7 @@ export class MasterController {
 		@UploadedFile() file?: Express.Multer.File
 	) {
 		const memStart = getMemStart()
-		this.castDataPropsTypes(data)
+
 		const response = await this.service.change(id, data, file)
 		logUsedMemory(memStart, 'change masters')
 		return response
@@ -66,9 +65,5 @@ export class MasterController {
 	@Auth(Role.masterDelete)
 	async delete(@Param('id') id: string) {
 		return await this.service.delete(id)
-	}
-
-	private castDataPropsTypes(data: MasterDto) {
-		data.isDeleted = toBoolean(data.isDeleted)
 	}
 }

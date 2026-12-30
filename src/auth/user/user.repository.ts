@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common'
+import { Prisma, Role } from '@prisma/client'
+import { Injectable, ConflictException } from '@nestjs/common'
 import { PrismaService } from 'src/prisma.service'
 import { FindManyFilter } from 'src/utils/dtos'
 import { UserDto } from './user.dto'
@@ -29,11 +30,53 @@ export class UserRepository {
 		return this.prisma.user.create({ data, select: publicUser })
 	}
 
-	change(id: string, data: Partial<UserDto>) {
-		return this.prisma.user.update({
-			where: { id },
-			data: { ...data, sessions: { deleteMany: {} } },
-			select: publicUser,
-		})
+	change(
+		id: string,
+		data: Partial<UserDto>,
+		authorize: (roles: Role[]) => void
+	) {
+		return this.prisma.$transaction(
+			async (tx) => {
+				const current = await tx.user.findUniqueOrThrow({
+					where: { id },
+					select: publicUser,
+				})
+				authorize(current.roles)
+				const roles = data.roles ?? current.roles
+				if (
+					!current.isDeleted &&
+					current.roles.includes(Role.fullAccess) &&
+					(data.isDeleted || !roles.includes(Role.fullAccess))
+				) {
+					const another = await tx.user.findFirst({
+						where: {
+							id: { not: id },
+							isDeleted: false,
+							roles: { has: Role.fullAccess },
+						},
+						select: { id: true },
+					})
+					if (!another)
+						throw new ConflictException(
+							'Cannot remove the last active administrator'
+						)
+				}
+				const revoke =
+					data.password !== undefined ||
+					(data.email !== undefined && data.email !== current.email) ||
+					data.isDeleted === true ||
+					roles.length !== current.roles.length ||
+					roles.some((role) => !current.roles.includes(role))
+				return tx.user.update({
+					where: { id },
+					data: {
+						...data,
+						...(revoke ? { sessions: { deleteMany: {} } } : {}),
+					},
+					select: publicUser,
+				})
+			},
+			{ isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+		)
 	}
 }

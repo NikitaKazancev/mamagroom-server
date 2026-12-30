@@ -25,6 +25,11 @@ describe('Price (e2e)', () => {
 	})
 
 	afterAll(async () => {
+		for (const path of ['/procedures/' + procedureId, '/breeds/' + breedId]) {
+			await request(app.getHttpServer())
+				.delete(path)
+				.set('Authorization', 'Bearer ' + token)
+		}
 		await request(app.getHttpServer())
 			.delete('/delete-marked-for-deletion')
 			.set('Authorization', `Bearer ${token}`)
@@ -52,7 +57,6 @@ describe('Price (e2e)', () => {
 				name: 'TEST',
 				description: '',
 				language: 'ru',
-				isDeleted: true,
 			})
 			.expect(201)
 		const breedRes = await request(app.getHttpServer())
@@ -62,7 +66,6 @@ describe('Price (e2e)', () => {
 				name: 'TEST',
 				type: 'smallDog',
 				language: 'ru',
-				isDeleted: true,
 			})
 			.expect(201)
 

@@ -12,7 +12,7 @@ import {
 import { Role } from '@prisma/client'
 import { OptionalParseBoolPipe } from 'src/pipes/optional-parse-bool.pipe'
 import { Auth } from '../decorators/auth.decorator'
-import { UserDto } from './user.dto'
+import { UserDto, UpdateUserDto } from './user.dto'
 import { UserService } from './user.service'
 
 @Controller('users')
@@ -43,7 +43,7 @@ export class UserController {
 	@Auth(Role.userPut)
 	async change(
 		@Param('id') id: string,
-		@Body() data: UserDto,
+		@Body() data: UpdateUserDto,
 		@CurrentUser('roles') roles: Role[]
 	) {
 		return await this.service.change(id, data, roles)

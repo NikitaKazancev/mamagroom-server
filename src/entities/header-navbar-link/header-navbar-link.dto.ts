@@ -1,6 +1,6 @@
+import { RestoreOnly } from 'src/utils/dtos'
 import { Type } from 'class-transformer'
 import {
-	IsBoolean,
 	IsIn,
 	IsNumber,
 	IsOptional,
@@ -31,8 +31,7 @@ export class HeaderNavbarLinkDto {
 	@IsOptional()
 	parentLinkId?: string
 
-	@IsOptional()
-	@IsBoolean()
+	@RestoreOnly()
 	isDeleted?: boolean
 }
 

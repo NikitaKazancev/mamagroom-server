@@ -1,4 +1,5 @@
-import { IsBoolean, IsIn, IsOptional, IsString } from 'class-validator'
+import { RestoreOnly } from 'src/utils/dtos'
+import { IsIn, IsOptional, IsString } from 'class-validator'
 import { LANGUAGES_LIST, type Language } from 'src/utils/constants'
 
 export class VacancyDto {
@@ -15,7 +16,6 @@ export class VacancyDto {
 	@IsString()
 	link: string
 
-	@IsOptional()
-	@IsBoolean()
+	@RestoreOnly()
 	isDeleted?: boolean
 }

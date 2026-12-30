@@ -1,3 +1,4 @@
+import { RestoreOnly } from 'src/utils/dtos'
 import { Type } from 'class-transformer'
 import { IsNumber, IsOptional, IsPositive, IsString } from 'class-validator'
 import { type RequiredFields } from 'src/utils/types'
@@ -13,7 +14,7 @@ export class MainSliderDto {
 	@Type(() => Number)
 	order?: number
 
-	@IsOptional()
+	@RestoreOnly()
 	isDeleted?: boolean
 }
 
