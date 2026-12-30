@@ -60,7 +60,8 @@ function constants(language) {
 	})) add('home-page', name, value)
 	add('reviews', 'title', ru ? 'Пример отзыва и рейтинга' : 'Sample review and rating')
 	for (const prefix of ['', 'personal-', 'clean-']) {
-		add('reviews', prefix + 'rating', '4')
+		// Only the overall score uses stars. The client formats ratios as percentages.
+		add('reviews', prefix + 'rating', prefix ? '0.8' : '4')
 		add('reviews', prefix + 'amount', '1')
 	}
 	return rows
