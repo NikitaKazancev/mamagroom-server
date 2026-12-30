@@ -9,7 +9,6 @@ RUN npm run generate
 COPY nest-cli.json tsconfig*.json ./
 COPY src ./src
 RUN npm run build
-COPY docker-cmd.sh ./
-RUN sed -i 's/\r$//' docker-cmd.sh && mkdir -p static
+RUN mkdir -p static
 EXPOSE 8080
-CMD ["sh", "./docker-cmd.sh"]
+CMD ["node", "dist/src/main.js"]
