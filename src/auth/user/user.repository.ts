@@ -19,7 +19,7 @@ export class UserRepository {
 	constructor(private readonly prisma: PrismaService) {}
 
 	findMany(where: FindManyFilter) {
-		return this.prisma.user.findMany({ where, select: publicUser })
+		return this.prisma.user.findMany({ where, select: publicUser, orderBy: [{ email: 'asc' }, { id: 'asc' }] })
 	}
 
 	findById(id: string) {
