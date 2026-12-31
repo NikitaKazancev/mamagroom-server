@@ -74,9 +74,9 @@ export class PriceRepository {
 					weight,
 					...(id ? { id: { not: id } } : {}),
 				},
-				select: { id: true },
+				select: { id: true, isDeleted: true },
 			})
-			if (duplicate) throw new ConflictException('Price already exists')
+			if (duplicate) throw new ConflictException(duplicate.isDeleted ? 'HIDDEN_DUPLICATE' : 'DUPLICATE')
 			const data = { ...dto, weight, maxPrice }
 			return id
 				? checked(dto.expectedUpdatedAt, tx.price.update({ ...editFields(id, data), include }))

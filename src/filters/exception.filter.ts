@@ -53,7 +53,8 @@ export class MyExceptionFilter implements ExceptionFilter {
 
 		response.status(status).json({
 			requestId,
-			code: status === 409 ? 'CONFLICT' : status === 404 ? 'NOT_FOUND' : 'HTTP_' + status,
+			code: ['HIDDEN_DUPLICATE','DUPLICATE','STALE_RECORD'].includes(message?.['message'])
+				? message['message'] : status === 409 ? 'CONFLICT' : status === 404 ? 'NOT_FOUND' : 'HTTP_' + status,
 			statusCode: status,
 			timestamp: new Date().toISOString(),
 			path: request.path,
