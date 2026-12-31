@@ -1,4 +1,4 @@
-import { Controller, Delete } from '@nestjs/common'
+import { Controller, Delete, Get, ServiceUnavailableException } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from './auth/decorators/auth.decorator'
 import { PrismaService } from './prisma.service'
@@ -6,6 +6,16 @@ import { PrismaService } from './prisma.service'
 @Controller()
 export class AppController {
 	constructor(private readonly prisma: PrismaService) {}
+
+	@Get('ready')
+	async ready() {
+		try {
+			await this.prisma.$queryRaw`SELECT 1`
+			return { ready: true }
+		} catch {
+			throw new ServiceUnavailableException()
+		}
+	}
 
 	@Delete('delete-marked-for-deletion')
 	@Auth(Role.deleteMarkedForDeletion)
