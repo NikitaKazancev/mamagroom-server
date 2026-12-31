@@ -1,10 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals'
 import { INestApplication, RequestMethod } from '@nestjs/common'
-import {
-	GUARDS_METADATA,
-	METHOD_METADATA,
-	PATH_METADATA,
-} from '@nestjs/common/constants'
+import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants'
 import { ModulesContainer } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
 import { Role } from '@prisma/client'
@@ -38,10 +34,7 @@ describe('Permissions', () => {
 		return { credentials, token, url: users + '/' + body.id, body }
 	}
 	async function login(credentials: ReturnType<typeof account>) {
-		const { body } = await http()
-			.post('/api/auth/login')
-			.send(credentials)
-			.expect(201)
+		const { body } = await http().post('/api/auth/login').send(credentials).expect(201)
 		return 'Bearer ' + body.token
 	}
 	beforeAll(async () => {
@@ -93,8 +86,7 @@ describe('Permissions', () => {
 					const expected =
 						path === 'files'
 							? 'filePostPut'
-							: Reflect.getMetadata(PATH_METADATA, fn) ===
-								  'delete-marked-for-deletion'
+							: Reflect.getMetadata(PATH_METADATA, fn) === 'delete-marked-for-deletion'
 								? 'deleteMarkedForDeletion'
 								: resources[path] + method[0] + method.slice(1).toLowerCase()
 					expect(Reflect.getMetadata('roles', fn)).toEqual([expected])
@@ -108,9 +100,17 @@ describe('Permissions', () => {
 		}
 		expect([...covered].sort()).toEqual(
 			Object.values(Role)
-				.filter((r) => r !== Role.fullAccess)
+				.filter(r => r !== Role.fullAccess)
 				.sort()
 		)
+	})
+	it('requires breedPut to publish or clear photos', async () => {
+		const { token } = await create([Role.pricePut])
+		for (const op of ['work', 'work/clear'])
+			await http()
+				.put('/api/breeds/demo/' + op)
+				.set('Authorization', token)
+				.expect(403)
 	})
 	it('protects the last active administrator even during concurrent changes', async () => {
 		const other = await create(['fullAccess', 'userGet'])
@@ -129,7 +129,7 @@ describe('Permissions', () => {
 					where: { isDeleted: false, roles: { has: Role.fullAccess } },
 				})
 			).toBe(1)
-			expect(results.map((r) => r.status).sort()).toEqual([200, 409])
+			expect(results.map(r => r.status).sort()).toEqual([200, 409])
 		} finally {
 			await db.user.update({
 				where: { id: adminId },
@@ -151,22 +151,14 @@ describe('Permissions', () => {
 	it('allows role-only changes, preserves passwords and expires sessions only on sensitive changes', async () => {
 		const reader = await create(['userGet'])
 		await http().get(users).set('Authorization', reader.token).expect(200)
-		await http()
-			.post(users)
-			.set('Authorization', reader.token)
-			.send(account())
-			.expect(403)
+		await http().post(users).set('Authorization', reader.token).send(account()).expect(403)
 		await http()
 			.put(reader.url)
 			.set('Authorization', admin)
 			.send({ name: 'Reader' })
 			.expect(200)
 		await http().get(reader.url).set('Authorization', reader.token).expect(200)
-		await http()
-			.put(reader.url)
-			.set('Authorization', admin)
-			.send({ roles: [] })
-			.expect(200)
+		await http().put(reader.url).set('Authorization', admin).send({ roles: [] }).expect(200)
 		await http().get(users).set('Authorization', reader.token).expect(401)
 		const token = await login(reader.credentials)
 		await http().get(users).set('Authorization', token).expect(403)
@@ -202,10 +194,7 @@ describe('Permissions', () => {
 			.set('Authorization', editor.token)
 			.send({ roles: ['breedPut'] })
 			.expect(200)
-		await http()
-			.delete(target.url)
-			.set('Authorization', editor.token)
-			.expect(403)
+		await http().delete(target.url).set('Authorization', editor.token).expect(403)
 		await http()
 			.put('/api/breeds/fixture')
 			.set('Authorization', editor.token)

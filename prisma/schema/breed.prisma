@@ -9,6 +9,11 @@ model Breed {
   updatedAt DateTime @updatedAt() @map("updated_at")
   isDeleted Boolean  @default(false) @map("is_deleted")
 
+  beforeImage String? @map("before_image")
+  afterImage  String? @map("after_image")
+  workTitle   String? @map("work_title")
+  workText    String? @map("work_text")
+
   prices Price[]
 
   @@unique([language, name])

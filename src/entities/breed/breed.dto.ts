@@ -1,6 +1,6 @@
-import { Versioned } from '../revision'
+import { Versioned, Restore } from '../revision'
 import { TextField, RestoreOnly } from 'src/utils/dtos'
-import { IsIn, IsEnum } from 'class-validator'
+import { IsIn, IsEnum, MaxLength } from 'class-validator'
 import { BreedType } from '@prisma/client'
 import { type Language, LANGUAGES_LIST } from 'src/utils/constants'
 
@@ -16,4 +16,9 @@ export class BreedDto extends Versioned {
 
 	@RestoreOnly()
 	isDeleted?: boolean
+}
+
+export class WorkDto extends Restore {
+	@TextField() @MaxLength(120) declare workTitle: string
+	@TextField() @MaxLength(1200) declare workText: string
 }

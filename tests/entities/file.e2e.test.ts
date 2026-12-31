@@ -1,14 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals'
 import { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
-import {
-	mkdir,
-	mkdtemp,
-	readFile,
-	readdir,
-	rm,
-	writeFile,
-} from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
@@ -16,31 +9,20 @@ import sharp from 'sharp'
 import request from 'supertest'
 import { AppModule } from '../../src/app.module'
 import { configureApp } from '../../src/configure-app'
-import {
-	IMAGE_ROOT,
-	MAX_IMAGE_BYTES,
-	PAGES,
-} from '../../src/file/utils/file.constants'
+import { IMAGE_ROOT, MAX_IMAGE_BYTES, PAGES } from '../../src/file/utils/file.constants'
 import { imageUrl } from '../../src/file/utils/file.functions'
 import { PrismaService } from '../../src/prisma.service'
 import { loginAdmin } from '../login-admin'
 
 describe('Images', () => {
-	let root: string,
-		app: INestApplication,
-		admin: string,
-		webp: Buffer,
-		db: PrismaService
+	let root: string, app: INestApplication, admin: string, webp: Buffer, db: PrismaService
 	const http = () => request(app.getHttpServer())
 	const url = '/api/files'
 	const bg = url + '/pages/home/main-bg'
 	const key = { path: 'pages/home', name: 'main-bg' }
 	const folder = () => join(root, 'pages/home')
 	const upload = (data: Buffer) =>
-		http()
-			.post(bg)
-			.set('Authorization', admin)
-			.attach('file', data, 'photo.webp')
+		http().post(bg).set('Authorization', admin).attach('file', data, 'photo.webp')
 
 	beforeAll(async () => {
 		root = await mkdtemp(join(tmpdir(), 'mg-images-'))
@@ -59,13 +41,69 @@ describe('Images', () => {
 		await app.close()
 		await rm(root, { recursive: true, force: true })
 	})
+	it('publishes the two photos together and rejects incomplete or stale work', async () => {
+		const breed = await db.breed.create({ data: { name: randomUUID() } })
+		const url = '/api/breeds/' + breed.id + '/work'
+		const form = () =>
+			http()
+				.put(url)
+				.set('Authorization', admin)
+				.field('expectedUpdatedAt', breed.updatedAt.toISOString())
+				.field('workTitle', 'Стрижка')
+				.field('workText', 'Оставили ушки')
+		const pair = () =>
+			form().attach('before', webp, 'before.webp').attach('after', webp, 'after.webp')
+		try {
+			await http().put(url).expect(401)
+			await form().attach('before', webp, 'first.webp').expect(400)
+			await form()
+				.attach('before', webp, 'a.webp')
+				.attach('after', Buffer.from('bad'), 'b.png')
+				.expect(415)
+			expect(await readdir(join(root, 'breeds'))).toHaveLength(0)
+			const { body } = await pair().expect(200)
+			expect(body.beforeImage).toMatch(/^\/static\/breeds\/[a-f0-9-]+\.webp$/)
+			expect(body.beforeImage).not.toEqual(body.afterImage)
+			expect(
+				(
+					await http()
+						.get('/api/breeds/' + breed.id)
+						.expect(200)
+				).body
+			).toMatchObject({ afterImage: body.afterImage, workTitle: 'Стрижка' })
+			await pair().expect(409)
+			expect(await readdir(join(root, 'breeds'))).toHaveLength(2)
+			const updated = await http()
+				.put(url)
+				.set('Authorization', admin)
+				.send({
+					expectedUpdatedAt: body.updatedAt,
+					workTitle: 'Груминг',
+					workText: 'Описание',
+				})
+				.expect(200)
+			expect(updated.body.beforeImage).toBe(body.beforeImage)
+			const clear = await http()
+				.put(url + '/clear')
+				.set('Authorization', admin)
+				.send({ expectedUpdatedAt: updated.body.updatedAt })
+				.expect(200)
+			expect(clear.body).toMatchObject({
+				beforeImage: null,
+				afterImage: null,
+				workTitle: null,
+				workText: null,
+			})
+		} finally {
+			await db.breed.delete({ where: { id: breed.id } })
+			await rm(join(root, 'breeds'), { recursive: true, force: true })
+		}
+	})
 	it('resolves both seed formats and missing images without bogus URLs', () => {
 		expect(imageUrl('masters', null)).toBeNull()
 		expect(imageUrl('values', 'image-not-found.png')).toBeNull()
 		for (const path of ['seed.webp', '/static/main-slider/seed.webp'])
-			expect(imageUrl('main-slider', path)).toBe(
-				'/static/main-slider/seed.webp'
-			)
+			expect(imageUrl('main-slider', path)).toBe('/static/main-slider/seed.webp')
 	})
 	it('restricts background queries to known pages and names', async () => {
 		for (const page of PAGES)
@@ -135,11 +173,7 @@ describe('Images', () => {
 	it('round trips slide and value images and rejects invalid replacements', async () => {
 		for (const [route, fields, table] of [
 			['main-slider', { order: '5' }, 'slide'],
-			[
-				'values',
-				{ title: randomUUID(), language: 'en', description: 'Example' },
-				'value',
-			],
+			['values', { title: randomUUID(), language: 'en', description: 'Example' }, 'value'],
 		] as const) {
 			const path = '/api/' + route
 			const { body } = await http()
@@ -211,10 +245,7 @@ describe('Images', () => {
 				.attach('file', webp, 'new.webp')
 				.expect(200)
 			expect(replaced.body.imageName).not.toBe(body.imageName)
-			const marked = await http()
-				.delete(path)
-				.set('Authorization', admin)
-				.expect(200)
+			const marked = await http().delete(path).set('Authorization', admin).expect(200)
 			expect(marked.body.imageName).toBe(replaced.body.imageName)
 			expect(await readdir(join(root, 'masters'))).toHaveLength(2)
 		} finally {

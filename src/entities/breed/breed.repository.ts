@@ -44,19 +44,27 @@ export class BreedRepository {
 	}
 
 	change(id: string, data: BreedDto) {
-		return serialWrite(this.prisma, 'prices', async (tx) => {
+		return serialWrite(this.prisma, 'prices', async tx => {
 			const existing = await tx.breed.findUniqueOrThrow({ where: { id } })
 			if (
 				existing.language !== data.language &&
 				(await tx.price.count({ where: { breedId: id } }))
 			)
-				throw new ConflictException(
-					'Cannot change language while prices are linked'
-				)
+				throw new ConflictException('Cannot change language while prices are linked')
 			return checked(data.expectedUpdatedAt, tx.breed.update(editFields(id, data)))
 		})
 	}
 
+	saveWork(
+		id: string,
+		expectedUpdatedAt: string,
+		work: Pick<Breed, 'beforeImage' | 'afterImage' | 'workTitle' | 'workText'>
+	) {
+		return checked(
+			expectedUpdatedAt,
+			this.prisma.breed.update(editFields(id, { ...work, expectedUpdatedAt }))
+		)
+	}
 	markToDelete(id: string) {
 		return this.prisma.breed.update({
 			where: {

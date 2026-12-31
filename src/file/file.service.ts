@@ -1,28 +1,14 @@
-import {
-	Inject,
-	Injectable,
-	Logger,
-	ServiceUnavailableException,
-} from '@nestjs/common'
+import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common'
 import { randomUUID } from 'node:crypto'
-import {
-	mkdir,
-	readdir,
-	rename,
-	stat,
-	unlink,
-	writeFile,
-} from 'node:fs/promises'
+import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-	IMAGE_ROOT,
-	type ImageFolder,
-	type PagePath,
-} from './utils/file.constants'
+import { IMAGE_ROOT, type ImageFolder, type PagePath } from './utils/file.constants'
 import { encodeImage, imageUrl } from './utils/file.functions'
 
 function errorCode(error: unknown) {
-	return typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : 'UNKNOWN'
+	return typeof error === 'object' && error !== null && 'code' in error
+		? String(error.code)
+		: 'UNKNOWN'
 }
 
 const current = 'main-bg-current.webp'
@@ -83,6 +69,25 @@ export class FileService {
 			throw error
 		}
 		return { ...record, imageName: imageUrl(folder, record.imageName) }
+	}
+
+	async withPair<T>(
+		before: Express.Multer.File,
+		after: Express.Multer.File,
+		save: (first: string, second: string) => Promise<T>
+	) {
+		const first = randomUUID() + '.webp'
+		const second = randomUUID() + '.webp'
+		await this.publish('breeds', first, before)
+		try {
+			await this.publish('breeds', second, after)
+			return await save(first, second)
+		} catch (error) {
+			await Promise.all(
+				[first, second].map(name => this.discard(join(this.root, 'breeds', name)))
+			)
+			throw error
+		}
 	}
 
 	private async publish(
