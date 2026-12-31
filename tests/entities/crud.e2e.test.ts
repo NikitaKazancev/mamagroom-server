@@ -218,7 +218,10 @@ describe('Public catalog and editing', () => {
 		}
 	})
 	it('keeps menu links visible, one level deep and in their language', async () => {
-		const parent = (await post(menu, item('parent')).expect(201)).body.id
+		const parent = (await post(menu, { ...item('parent'), link: null }).expect(201)).body.id
+		await post(menu, { ...item('blank'), link: null, parentLinkId: parent }).expect(400)
+		const leaf = (await post(menu, item('leaf')).expect(201)).body
+		await post(menu, { ...item('leaf-child'), parentLinkId: leaf.id }).expect(400)
 		const child = (
 			await post(menu, { ...item('child'), parentLinkId: parent }).expect(
 				201
@@ -232,6 +235,7 @@ describe('Public catalog and editing', () => {
 			...item('parent'),
 			parentLinkId: child,
 		}).expect(400)
+		await put(menu + '/' + parent, item('parent')).expect(400)
 		await post(menu, { ...item('deep'), parentLinkId: child }).expect(400)
 		await post(menu, {
 			...item('other'),
@@ -259,7 +263,7 @@ describe('Public catalog and editing', () => {
 		expect((await get('values/' + enRow.id).expect(200)).body.order).toBe(1)
 	})
 	it('hides child links while their parent is marked', async () => {
-		const parent = (await post(menu, item('hidden-menu')).expect(201)).body
+		const parent = (await post(menu, { ...item('hidden-menu'), link: null }).expect(201)).body
 		const child = (
 			await post(menu, {
 				...item('hidden-child'),
@@ -269,7 +273,7 @@ describe('Public catalog and editing', () => {
 		await del(menu + '/' + parent.id).expect(200)
 		await get(menu + '/' + child.id).expect(404)
 		await put(menu + '/' + parent.id, {
-			...item('hidden-menu'),
+			...{ ...item('hidden-menu'), link: null },
 			isDeleted: false,
 		}).expect(200)
 		await get(menu + '/' + child.id).expect(200)

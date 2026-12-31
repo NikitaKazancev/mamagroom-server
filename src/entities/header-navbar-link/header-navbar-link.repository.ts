@@ -55,12 +55,13 @@ export class HeaderNavbarLinkRepository {
 					where: { id: parentLinkId, isDeleted: false },
 				})
 				if (!parent) throw new NotFoundException()
-				if (parent.language !== dto.language || parent.parentLinkId)
+				if (parent.link || !(dto.link === undefined ? current?.link : dto.link) ||
+					parent.language !== dto.language || parent.parentLinkId)
 					throw new BadRequestException('Invalid parent')
 			}
 			if (
 				current &&
-				(parentLinkId || current.language !== dto.language) &&
+				(parentLinkId || dto.link || current.language !== dto.language) &&
 				(await table.count({ where: { parentLinkId: id } }))
 			)
 				throw new BadRequestException('Move child links first')
