@@ -1,3 +1,4 @@
+import { checked, createFields, editFields } from '../revision'
 import {
 	Injectable,
 	BadRequestException,
@@ -92,8 +93,8 @@ export class HeaderNavbarLinkRepository {
 			)
 			const data = { ...dto, order, parentLinkId }
 			return id
-				? table.update({ where: { id }, data })
-				: table.create({ data })
+				? checked(dto.expectedUpdatedAt, table.update({ ...editFields(id, data) }))
+				: table.create({ data: createFields(data) })
 		})
 	}
 

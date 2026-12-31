@@ -1,9 +1,10 @@
+import { Versioned } from '../revision'
 import { TextField, RestoreOnly } from 'src/utils/dtos'
 import { IsIn, IsEnum } from 'class-validator'
 import { BreedType } from '@prisma/client'
 import { type Language, LANGUAGES_LIST } from 'src/utils/constants'
 
-export class BreedDto {
+export class BreedDto extends Versioned {
 	@IsIn(LANGUAGES_LIST)
 	language: Language
 

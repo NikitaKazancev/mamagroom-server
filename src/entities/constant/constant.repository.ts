@@ -1,3 +1,4 @@
+import { checked } from '../revision'
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from 'src/prisma.service'
 import {
@@ -16,14 +17,14 @@ export class ConstantRepository {
 			orderBy: [{ language: 'asc' }, { type: 'asc' }, { name: 'asc' }],
 		})
 	}
-	create(data: ConstantDto) {
-		return this.db.constant.create({ data })
+	create({ language, type, name, value }: ConstantDto) {
+		return this.db.constant.create({ data: { language, type, name, value } })
 	}
-	change({ value, ...key }: ConstantDto) {
-		return this.db.constant.update({
-			where: { language_type_name: key },
+	change({ value, expectedValue, ...key }: ConstantDto) {
+		return checked(expectedValue, this.db.constant.update({
+			where: { language_type_name: key, value: expectedValue },
 			data: { value },
-		})
+		}))
 	}
 	delete(key: ConstantDimensionsDto) {
 		return this.db.constant.delete({ where: { language_type_name: key } })

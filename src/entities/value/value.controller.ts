@@ -1,3 +1,4 @@
+import { CatalogRecovery, Restore } from '../revision'
 import {
 	CatalogGuard,
 	CanViewDeleted,
@@ -28,7 +29,7 @@ import { ValueService } from './value.service'
 
 @Controller('values')
 export class ValueController {
-	constructor(
+	constructor(private readonly recovery: CatalogRecovery,
 		private readonly service: ValueService,
 		private readonly files: FileService
 	) {}
@@ -71,6 +72,12 @@ export class ValueController {
 		return this.files.withImage('values', file, (filename) =>
 			this.service.change(id, data, filename)
 		)
+	}
+
+	@Put(':id/restore')
+	@Auth(Role.valuePut)
+	restore(@Param('id') id: string, @Body() dto: Restore) {
+		return this.recovery.restore('value', id, dto)
 	}
 
 	@Delete(':id')

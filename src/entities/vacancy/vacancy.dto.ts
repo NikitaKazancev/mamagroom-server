@@ -1,8 +1,9 @@
+import { Versioned } from '../revision'
 import { TextField, WebLink, RestoreOnly } from 'src/utils/dtos'
 import { IsIn, IsOptional, IsString } from 'class-validator'
 import { LANGUAGES_LIST, type Language } from 'src/utils/constants'
 
-export class VacancyDto {
+export class VacancyDto extends Versioned {
 	@IsIn(LANGUAGES_LIST)
 	language: Language
 

@@ -1,3 +1,4 @@
+import { CatalogRecovery, Restore } from '../revision'
 import {
 	CatalogGuard,
 	CanViewDeleted,
@@ -23,7 +24,7 @@ import { BreedService } from './breed.service'
 
 @Controller('breeds')
 export class BreedController {
-	constructor(private readonly service: BreedService) {}
+	constructor(private readonly recovery: CatalogRecovery, private readonly service: BreedService) {}
 
 	@Get()
 	@UseGuards(CatalogGuard)
@@ -53,6 +54,12 @@ export class BreedController {
 	@Auth(Role.breedPut)
 	change(@Param('id') id: string, @Body() data: BreedDto) {
 		return this.service.change(id, data)
+	}
+
+	@Put(':id/restore')
+	@Auth(Role.breedPut)
+	restore(@Param('id') id: string, @Body() dto: Restore) {
+		return this.recovery.restore('breed', id, dto)
 	}
 
 	@Delete(':id')

@@ -1,3 +1,4 @@
+import { CatalogRecovery, Restore } from '../revision'
 import {
 	CatalogGuard,
 	CanViewDeleted,
@@ -23,7 +24,7 @@ import { ProcedureService } from './procedure.service'
 
 @Controller('procedures')
 export class ProcedureController {
-	constructor(private readonly service: ProcedureService) {}
+	constructor(private readonly recovery: CatalogRecovery, private readonly service: ProcedureService) {}
 
 	@Get()
 	@UseGuards(CatalogGuard)
@@ -55,6 +56,12 @@ export class ProcedureController {
 	@Auth(Role.procedurePut)
 	change(@Param('id') id: string, @Body() data: ProcedureDto) {
 		return this.service.change(id, data)
+	}
+
+	@Put(':id/restore')
+	@Auth(Role.procedurePut)
+	restore(@Param('id') id: string, @Body() dto: Restore) {
+		return this.recovery.restore('procedure', id, dto)
 	}
 
 	@Delete(':id')

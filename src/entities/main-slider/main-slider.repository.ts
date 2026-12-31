@@ -1,3 +1,4 @@
+import { checked, createFields, editFields } from '../revision'
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from 'src/prisma.service'
 import { DeletedFilter } from 'src/utils/dtos'
@@ -53,8 +54,8 @@ export class MainSliderRepository {
 					dto.imageName ?? current?.imageName ?? IMAGE_NOT_FOUND_URL,
 			}
 			return id
-				? table.update({ where: { id }, data })
-				: table.create({ data })
+				? checked(dto.expectedUpdatedAt, table.update({ ...editFields(id, data) }))
+				: table.create({ data: createFields(data) })
 		})
 	}
 

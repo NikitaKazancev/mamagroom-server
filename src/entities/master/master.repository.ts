@@ -1,3 +1,4 @@
+import { checked, createFields, editFields } from '../revision'
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from 'src/prisma.service'
 import { FindManyFilter } from 'src/utils/dtos'
@@ -25,16 +26,11 @@ export class MasterRepository {
 	}
 
 	create(master: MasterDto) {
-		return this.prisma.master.create({ data: master })
+		return this.prisma.master.create({ data: createFields(master) })
 	}
 
 	change(id: string, master: MasterDto) {
-		return this.prisma.master.update({
-			where: {
-				id,
-			},
-			data: master,
-		})
+		return checked(master.expectedUpdatedAt, this.prisma.master.update(editFields(id, master)))
 	}
 
 	markToDelete(id: string) {

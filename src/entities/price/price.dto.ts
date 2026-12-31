@@ -1,3 +1,4 @@
+import { Versioned } from '../revision'
 import {
 	IsNumber,
 	IsOptional,
@@ -16,7 +17,7 @@ export class PriceFilter extends DeletedFilter {
 	@IsOptional() @Numeric() @IsNumber() @IsPositive() time?: number
 }
 
-export class PriceDto {
+export class PriceDto extends Versioned {
 	@TextField() breedId: string
 	@TextField() procedureId: string
 	@IsOptional() @Numeric(true) @IsNumber() @Min(0) weight?: number | null

@@ -1,3 +1,4 @@
+import { checked, createFields, editFields } from '../revision'
 import {
 	Injectable,
 	BadRequestException,
@@ -78,8 +79,8 @@ export class PriceRepository {
 			if (duplicate) throw new ConflictException('Price already exists')
 			const data = { ...dto, weight, maxPrice }
 			return id
-				? tx.price.update({ where: { id }, data, include })
-				: tx.price.create({ data, include })
+				? checked(dto.expectedUpdatedAt, tx.price.update({ ...editFields(id, data), include }))
+				: tx.price.create({ data: createFields(data), include })
 		})
 	}
 

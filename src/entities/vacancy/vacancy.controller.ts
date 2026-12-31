@@ -1,3 +1,4 @@
+import { CatalogRecovery, Restore } from '../revision'
 import {
 	CatalogGuard,
 	CanViewDeleted,
@@ -23,7 +24,7 @@ import { VacancyService } from './vacancy.service'
 
 @Controller('vacancies')
 export class VacancyController {
-	constructor(private readonly service: VacancyService) {}
+	constructor(private readonly recovery: CatalogRecovery, private readonly service: VacancyService) {}
 
 	@Get()
 	@UseGuards(CatalogGuard)
@@ -53,6 +54,12 @@ export class VacancyController {
 	@Auth(Role.vacancyPut)
 	change(@Param('id') id: string, @Body() data: VacancyDto) {
 		return this.service.change(id, data)
+	}
+
+	@Put(':id/restore')
+	@Auth(Role.vacancyPut)
+	restore(@Param('id') id: string, @Body() dto: Restore) {
+		return this.recovery.restore('vacancy', id, dto)
 	}
 
 	@Delete(':id')

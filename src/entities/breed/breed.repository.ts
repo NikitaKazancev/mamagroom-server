@@ -1,3 +1,4 @@
+import { checked, createFields, editFields } from '../revision'
 import { ConflictException } from '@nestjs/common'
 import { serialWrite } from '../catalog'
 import { Injectable } from '@nestjs/common'
@@ -39,7 +40,7 @@ export class BreedRepository {
 	}
 
 	create(breed: BreedDto) {
-		return this.prisma.breed.create({ data: breed })
+		return this.prisma.breed.create({ data: createFields(breed) })
 	}
 
 	change(id: string, data: BreedDto) {
@@ -52,7 +53,7 @@ export class BreedRepository {
 				throw new ConflictException(
 					'Cannot change language while prices are linked'
 				)
-			return tx.breed.update({ where: { id }, data })
+			return checked(data.expectedUpdatedAt, tx.breed.update(editFields(id, data)))
 		})
 	}
 

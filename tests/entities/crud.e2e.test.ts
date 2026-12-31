@@ -65,6 +65,17 @@ describe('Public catalog and editing', () => {
 		await db.value.deleteMany({ where: { title: { startsWith: prefix } } })
 		await app.close()
 	})
+	it('rejects stale drafts and restores only the persisted record', async () => {
+		const url = 'breeds/' + breedId
+		const old = (await get(url)).body.updatedAt
+		await put(url, { ...breed, expectedUpdatedAt: old }).expect(200)
+		await put(url, { ...breed, expectedUpdatedAt: old }).expect(409)
+		const marked = (await del(url)).body
+		await put(url, { ...breed, isDeleted: false, expectedUpdatedAt: old }).expect(409)
+		await get(url).expect(404)
+		await put(url + '/restore', { expectedUpdatedAt: marked.updatedAt, name: 'discard' }).expect(200)
+		expect((await get(url)).body.name).toBe(breed.name)
+	})
 	it('includes cats without type and distinguishes dogs', async () => {
 		for (const [query, visible] of [
 			['', true],

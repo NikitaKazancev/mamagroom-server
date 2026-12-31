@@ -1,7 +1,8 @@
+import { Versioned } from '../revision'
 import { Numeric, TextField } from 'src/utils/dtos'
 import { IsInt, IsDateString, Min, Max } from 'class-validator'
 
-export class ReviewDto {
+export class ReviewDto extends Versioned {
 	@TextField()
 	name: string
 

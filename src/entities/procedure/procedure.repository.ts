@@ -1,3 +1,4 @@
+import { checked, createFields, editFields } from '../revision'
 import { ConflictException } from '@nestjs/common'
 import { serialWrite } from '../catalog'
 import { Injectable } from '@nestjs/common'
@@ -35,7 +36,7 @@ export class ProcedureRepository {
 	}
 
 	create(procedure: ProcedureDto) {
-		return this.prisma.procedure.create({ data: procedure })
+		return this.prisma.procedure.create({ data: createFields(procedure) })
 	}
 
 	change(id: string, data: ProcedureDto) {
@@ -50,7 +51,7 @@ export class ProcedureRepository {
 				throw new ConflictException(
 					'Cannot change language while prices are linked'
 				)
-			return tx.procedure.update({ where: { id }, data })
+			return checked(data.expectedUpdatedAt, tx.procedure.update(editFields(id, data)))
 		})
 	}
 

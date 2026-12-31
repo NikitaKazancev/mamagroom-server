@@ -14,6 +14,9 @@ export class ConstantDto extends ConstantDimensionsDto {
 	@IsString()
 	@Matches(/\S/)
 	value: string
+	@ValidateIf((_, v) => v !== undefined)
+	@IsString()
+	expectedValue?: string
 }
 export class ConstantFilterDto {
 	@ValidateIf((_, v) => v !== undefined)

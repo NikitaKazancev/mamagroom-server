@@ -1,3 +1,4 @@
+import { checked, createFields, editFields } from '../revision'
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from 'src/prisma.service'
 import { ReviewDto } from './review.dto'
@@ -22,17 +23,14 @@ export class ReviewRepository {
 
 	create(review: ReviewDto) {
 		return this.prisma.review.create({
-			data: { ...review, date: new Date(review.date) },
+			data: { ...createFields(review), date: new Date(review.date) },
 		})
 	}
 
 	change(id: string, review: ReviewDto) {
-		return this.prisma.review.update({
-			where: {
-				id,
-			},
-			data: { ...review, date: new Date(review.date) },
-		})
+		return checked(review.expectedUpdatedAt, this.prisma.review.update(
+			editFields(id, { ...review, date: new Date(review.date) }, false)
+		))
 	}
 
 	delete(id: string) {

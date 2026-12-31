@@ -1,3 +1,4 @@
+import { CatalogRecovery, Restore } from '../revision'
 import {
 	CatalogGuard,
 	CanViewDeleted,
@@ -28,7 +29,7 @@ import { MainSliderService } from './main-slider.service'
 
 @Controller('main-slider')
 export class MainSliderController {
-	constructor(
+	constructor(private readonly recovery: CatalogRecovery,
 		private readonly service: MainSliderService,
 		private readonly files: FileService
 	) {}
@@ -76,6 +77,12 @@ export class MainSliderController {
 		return this.files.withImage('main-slider', file, (filename) =>
 			this.service.change(id, data, filename)
 		)
+	}
+
+	@Put(':id/restore')
+	@Auth(Role.mainSliderPut)
+	restore(@Param('id') id: string, @Body() dto: Restore) {
+		return this.recovery.restore('mainSlider', id, dto)
 	}
 
 	@Delete(':id')
