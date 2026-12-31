@@ -6,10 +6,10 @@ import { LANGUAGES_LIST, type Language } from 'src/utils/constants'
 
 export class VacancyDto extends Versioned {
 	@IsIn(LANGUAGES_LIST)
-	language: Language
+	declare language: Language
 
 	@TextField()
-	name: string
+	declare name: string
 
 	@IsString()
 	@IsOptional()

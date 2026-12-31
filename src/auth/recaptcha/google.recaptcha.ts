@@ -6,7 +6,7 @@ export const getGoogleRecaptchaConfig = async (
 	configService: ConfigService
 ): Promise<GoogleRecaptchaModuleOptions> => ({
 	type: 'v2',
-	secretKey: configService.get<string>('GOOGLE_RECAPTCHA_SECRET_KEY'),
+	secretKey: isDev(configService) ? 'disabled' : configService.getOrThrow<string>('GOOGLE_RECAPTCHA_SECRET_KEY'),
 	response: req => req.headers.recaptcha,
 	skipIf: isDev(configService),
 })

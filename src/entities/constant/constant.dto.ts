@@ -4,16 +4,16 @@ import { types, names } from './utils/constant.types'
 
 export class ConstantDimensionsDto {
 	@IsIn(LANGUAGES_LIST)
-	language: Language
+	declare language: Language
 	@IsIn(types)
-	type: string
+	declare type: string
 	@IsIn(names)
-	name: string
+	declare name: string
 }
 export class ConstantDto extends ConstantDimensionsDto {
 	@IsString()
 	@Matches(/\S/)
-	value: string
+	declare value: string
 	@ValidateIf((_, v) => v !== undefined)
 	@IsString()
 	expectedValue?: string

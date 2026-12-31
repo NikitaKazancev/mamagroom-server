@@ -5,13 +5,13 @@ import { type Language, LANGUAGES_LIST } from 'src/utils/constants'
 
 export class ValueDto extends Versioned {
 	@IsIn(LANGUAGES_LIST)
-	language: Language
+	declare language: Language
 
 	@TextField()
-	title: string
+	declare title: string
 
 	@TextField()
-	description: string
+	declare description: string
 
 	@IsString()
 	@IsOptional()

@@ -21,6 +21,10 @@ import {
 } from './utils/file.constants'
 import { encodeImage, imageUrl } from './utils/file.functions'
 
+function errorCode(error: unknown) {
+	return error instanceof Error && 'code' in error ? String(error.code) : 'UNKNOWN'
+}
+
 const current = 'main-bg-current.webp'
 const legacy = /^main-bg(?:[-_][a-z0-9_-]+)?\.(?:webp|png|jpe?g|gif|avif)$/i
 
@@ -45,7 +49,7 @@ export class FileService {
 			}
 			return newest ? `/static/${folder}/${newest.name}` : null
 		} catch (error) {
-			if (error.code === 'ENOENT') return null
+			if (errorCode(error) === 'ENOENT') return null
 			this.unavailable(error)
 		}
 	}
@@ -54,7 +58,7 @@ export class FileService {
 		try {
 			return await stat(path, { bigint: true })
 		} catch (error) {
-			if (error.code === 'ENOENT') return null
+			if (errorCode(error) === 'ENOENT') return null
 			throw error
 		}
 	}
@@ -70,7 +74,7 @@ export class FileService {
 		save: (filename?: string) => Promise<T>
 	) {
 		const filename = file ? randomUUID() + '.webp' : undefined
-		if (filename) await this.publish(folder, filename, file)
+		if (file && filename) await this.publish(folder, filename, file)
 		let record: T
 		try {
 			record = await save(filename)
@@ -103,12 +107,12 @@ export class FileService {
 		try {
 			await unlink(path)
 		} catch (error) {
-			if (error.code !== 'ENOENT')
-				this.logger.error('Image cleanup failed: ' + error.code)
+			if (errorCode(error) !== 'ENOENT')
+				this.logger.error('Image cleanup failed: ' + errorCode(error))
 		}
 	}
-	private unavailable(error: NodeJS.ErrnoException): never {
-		this.logger.error('Image storage unavailable: ' + error.code)
+	private unavailable(error: unknown): never {
+		this.logger.error('Image storage unavailable: ' + errorCode(error))
 		throw new ServiceUnavailableException('Image storage unavailable')
 	}
 }

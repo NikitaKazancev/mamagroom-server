@@ -18,11 +18,11 @@ export class PriceFilter extends DeletedFilter {
 }
 
 export class PriceDto extends Versioned {
-	@TextField() breedId: string
-	@TextField() procedureId: string
+	@TextField() declare breedId: string
+	@TextField() declare procedureId: string
 	@IsOptional() @Numeric(true) @IsNumber() @Min(0) weight?: number | null
-	@Numeric() @IsNumber() @IsPositive() time: number
-	@Numeric() @IsInt() @Min(0) @Max(2147483647) price: number
+	@Numeric() @IsNumber() @IsPositive() declare time: number
+	@Numeric() @IsInt() @Min(0) @Max(2147483647) declare price: number
 	@IsOptional() @Numeric(true) @IsInt() @Min(0) @Max(2147483647) maxPrice?:
 		number | null
 	@IsOptional() @IsString() description?: string

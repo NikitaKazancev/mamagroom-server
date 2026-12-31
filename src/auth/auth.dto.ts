@@ -9,12 +9,12 @@ export const NormalizeEmail = () =>
 export class AuthDto {
 	@NormalizeEmail()
 	@IsEmail()
-	email: string
+	declare email: string
 
 	@IsString()
 	@MinLength(1)
 	@MaxLength(256)
-	password: string
+	declare password: string
 }
 
 export class RegisterDto extends AuthDto {

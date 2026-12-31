@@ -11,7 +11,7 @@ export class Versioned {
 
 export class Restore {
 	@IsISO8601({ strict: true })
-	expectedUpdatedAt: string
+	declare expectedUpdatedAt: string
 }
 
 export function createFields<T extends Versioned>({ expectedUpdatedAt, ...data }: T) {

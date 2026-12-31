@@ -16,8 +16,7 @@ export class ValueService {
 
 	async findById(id: string) {
 		const row = await this.repository.findById(id)
-		if (row) row.imageName = imageUrl('values', row.imageName)
-		return row
+		return row && { ...row, imageName: imageUrl('values', row.imageName) }
 	}
 
 	create(data: ValueDto, filename?: string) {

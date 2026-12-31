@@ -43,6 +43,7 @@ export function stateStore(provider: Provider, secure: boolean): StateStore {
 			callback?: (err: null, state: string) => void
 		) {
 			const done = typeof meta === 'function' ? meta : callback
+			if (!done || !req.res) throw new UnauthorizedException()
 			const state = randomBytes(32).toString('base64url')
 			req.res.cookie(cookie, state, { ...options, maxAge: 600000 })
 			done(null, state)
@@ -54,6 +55,7 @@ export function stateStore(provider: Provider, secure: boolean): StateStore {
 			callback?: (err: null, valid: boolean, info: unknown) => void
 		) {
 			const done = typeof meta === 'function' ? meta : callback
+			if (!done || !req.res) throw new UnauthorizedException()
 			req.res.clearCookie(cookie, options)
 			done(
 				null,

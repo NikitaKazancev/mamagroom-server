@@ -6,13 +6,13 @@ import { type Language, LANGUAGES_LIST } from 'src/utils/constants'
 
 export class BreedDto extends Versioned {
 	@IsIn(LANGUAGES_LIST)
-	language: Language
+	declare language: Language
 
 	@TextField()
-	name: string
+	declare name: string
 
 	@IsEnum(BreedType)
-	type: BreedType
+	declare type: BreedType
 
 	@RestoreOnly()
 	isDeleted?: boolean

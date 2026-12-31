@@ -32,11 +32,11 @@ class UserFields {
 export class UserDto extends UserFields {
 	@NormalizeEmail()
 	@IsEmail()
-	email: string
+	declare email: string
 	@IsString()
 	@MinLength(12)
 	@MaxLength(256)
-	password: string
+	declare password: string
 }
 export class UpdateUserDto extends UserFields {
 	@ValidateIf((_, value) => value !== undefined)

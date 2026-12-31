@@ -5,10 +5,10 @@ import { LANGUAGES_LIST, type Language } from 'src/utils/constants'
 
 export class ProcedureDto extends Versioned {
 	@IsIn(LANGUAGES_LIST)
-	language: Language
+	declare language: Language
 
 	@TextField()
-	name: string
+	declare name: string
 
 	@IsOptional()
 	@IsString()

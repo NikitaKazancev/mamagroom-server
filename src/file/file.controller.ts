@@ -16,14 +16,14 @@ import { ImageUpload } from './utils/file.interceptors'
 
 class BackgroundQuery {
 	@IsIn(PAGES.map((page) => 'pages/' + page))
-	path: PagePath
+	declare path: PagePath
 
 	@Equals('main-bg')
-	name: string
+	declare name: string
 }
 class PageParams {
 	@IsIn(PAGES)
-	page: Page
+	declare page: Page
 }
 
 @Controller('files')

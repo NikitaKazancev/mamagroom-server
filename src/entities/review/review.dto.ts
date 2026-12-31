@@ -4,12 +4,12 @@ import { IsInt, IsDateString, Min, Max } from 'class-validator'
 
 export class ReviewDto extends Versioned {
 	@TextField()
-	name: string
+	declare name: string
 
-	@Numeric() @IsInt() @Min(1) @Max(5) rating: number
+	@Numeric() @IsInt() @Min(1) @Max(5) declare rating: number
 
-	@IsDateString({ strict: true }) date: string
+	@IsDateString({ strict: true }) declare date: string
 
 	@TextField()
-	description: string
+	declare description: string
 }

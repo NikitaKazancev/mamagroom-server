@@ -16,8 +16,7 @@ export class MainSliderService {
 
 	async findById(id: string) {
 		const row = await this.repository.findById(id)
-		if (row) row.imageName = imageUrl('main-slider', row.imageName)
-		return row
+		return row && { ...row, imageName: imageUrl('main-slider', row.imageName) }
 	}
 
 	create(data: MainSliderDto, filename?: string) {

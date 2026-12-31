@@ -29,11 +29,12 @@ export class MyExceptionFilter implements ExceptionFilter {
 				? exception.getStatus()
 				: HttpStatus.INTERNAL_SERVER_ERROR
 
-		const message =
+		const payload =
 			exception instanceof HttpException
 				? exception.getResponse()
 				: 'Internal server error'
 
+		const message = typeof payload === 'string' ? payload : 'message' in payload ? payload.message : 'Request failed'
 		const requestId = randomUUID()
 		response.set('X-Request-Id', requestId)
 		const reason = exception instanceof Error ? exception.name : 'Unknown'
@@ -53,12 +54,12 @@ export class MyExceptionFilter implements ExceptionFilter {
 
 		response.status(status).json({
 			requestId,
-			code: ['HIDDEN_DUPLICATE','DUPLICATE','STALE_RECORD'].includes(message?.['message'])
-				? message['message'] : status === 409 ? 'CONFLICT' : status === 404 ? 'NOT_FOUND' : 'HTTP_' + status,
+			code: typeof message === 'string' && ['HIDDEN_DUPLICATE','DUPLICATE','STALE_RECORD'].includes(message)
+				? message : status === 409 ? 'CONFLICT' : status === 404 ? 'NOT_FOUND' : 'HTTP_' + status,
 			statusCode: status,
 			timestamp: new Date().toISOString(),
 			path: request.path,
-			message: typeof message === 'string' ? message : message['message'],
+			message,
 		})
 	}
 }
