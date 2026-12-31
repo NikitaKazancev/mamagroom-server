@@ -16,6 +16,8 @@ export async function position(
 			throw new ConflictException('Order limit exceeded')
 		return (last ?? 0) + 1
 	}
+	if (previous === undefined && ((await maximum()) ?? 0) >= 2147483646)
+		throw new ConflictException('Order limit exceeded')
 	if (previous === undefined) await shift({ gte: requested }, 1)
 	else if (requested < previous)
 		await shift({ gte: requested, lt: previous }, 1)
