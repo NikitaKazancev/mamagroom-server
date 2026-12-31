@@ -7,8 +7,9 @@ import { ReviewDto } from './review.dto'
 export class ReviewRepository {
 	constructor(private readonly prisma: PrismaService) {}
 
-	findMany() {
+	findMany(take?: number, after?: string) {
 		return this.prisma.review.findMany({
+			take, ...(after ? { cursor: { id: after }, skip: 1 } : {}),
 			orderBy: [{ date: 'desc' }, { id: 'asc' }],
 		})
 	}

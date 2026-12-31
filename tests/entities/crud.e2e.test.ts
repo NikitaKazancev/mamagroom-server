@@ -83,6 +83,14 @@ describe('Public catalog and editing', () => {
 		await del('vacancies/' + body.id).expect(200)
 		await put('vacancies/' + body.id, { ...data, isDeleted: false }).expect(200)
 	})
+	it('paginates reviews deterministically on equal dates', async () => {
+		for (const suffix of ['a','b']) await post('reviews', { name: prefix + suffix, rating: 5, description: 'test', date: '2099-01-01' }).expect(201)
+		const { body } = await get('reviews?limit=1').expect(200)
+		expect(body).toHaveLength(1)
+		const next = await get('reviews?limit=1&after=' + body[0].id).expect(200)
+		expect(next.body[0].id).not.toBe(body[0].id)
+		await get('reviews?limit=-1').expect(400)
+	})
 	it('includes cats without type and distinguishes dogs', async () => {
 		for (const [query, visible] of [
 			['', true],

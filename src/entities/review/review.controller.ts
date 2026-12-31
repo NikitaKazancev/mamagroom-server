@@ -1,3 +1,4 @@
+import { DefaultValuePipe, ParseIntPipe, Query, BadRequestException } from '@nestjs/common'
 import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from 'src/auth/decorators/auth.decorator'
@@ -9,8 +10,9 @@ export class ReviewController {
 	constructor(private readonly service: ReviewService) {}
 
 	@Get()
-	findMany() {
-		return this.service.findMany()
+	findMany(@Query('limit', new DefaultValuePipe(0), ParseIntPipe) limit: number, @Query('after') after?: string) {
+		if (limit < 0 || limit > 100 || (after && !limit)) throw new BadRequestException()
+		return this.service.findMany(limit || undefined, after)
 	}
 
 	@Get(':id')

@@ -5,8 +5,8 @@ import { ReviewDto } from './review.dto'
 @Injectable()
 export class ReviewService {
 	constructor(private readonly repository: ReviewRepository) {}
-	findMany() {
-		return this.repository.findMany()
+	findMany(limit?: number, after?: string) {
+		return this.repository.findMany(limit, after)
 	}
 
 	async findById(id: string) {
