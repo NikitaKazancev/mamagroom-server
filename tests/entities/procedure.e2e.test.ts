@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals'
-import { INestApplication, ValidationPipe } from '@nestjs/common'
-import { Test, TestingModule } from '@nestjs/testing'
+import { INestApplication } from '@nestjs/common'
+import { testApp } from '../app'
 import request from 'supertest'
 import { loginAdmin } from '../login-admin'
-import { AppModule } from '../../src/app.module'
 
 describe('Procedure (e2e)', () => {
 	let app: INestApplication
@@ -11,34 +10,28 @@ describe('Procedure (e2e)', () => {
 	let id: string
 
 	beforeAll(async () => {
-		const moduleFixture: TestingModule = await Test.createTestingModule({
-			imports: [AppModule],
-		}).compile()
+		app = await testApp()
 
-		app = moduleFixture.createNestApplication()
-		app.useGlobalPipes(new ValidationPipe({ whitelist: true }))
-		await app.init()
-
-		token = await loginAdmin(app)
+		token = await loginAdmin(app, '/api')
 	})
 
 	afterAll(async () => {
 		await request(app.getHttpServer())
-			.delete('/delete-marked-for-deletion')
+			.delete('/api/delete-marked-for-deletion')
 			.set('Authorization', `Bearer ${token}`)
 		await app.close()
 	})
 
 	it('/procedures (GET)', async () => {
 		const res = await request(app.getHttpServer())
-			.get('/procedures')
+			.get('/api/procedures')
 			.expect(200)
 		expect(Array.isArray(res.body)).toBe(true)
 	})
 
 	it('/procedures (POST) с неверным токеном', async () => {
 		await request(app.getHttpServer())
-			.post('/procedures')
+			.post('/api/procedures')
 			.set('Authorization', 'Bearer wrong_token')
 			.send({ name: 'TEST' })
 			.expect(401)
@@ -52,7 +45,7 @@ describe('Procedure (e2e)', () => {
 		}
 
 		const res = await request(app.getHttpServer())
-			.post('/procedures')
+			.post('/api/procedures')
 			.set('Authorization', `Bearer ${token}`)
 			.send(data)
 			.expect(201)
@@ -62,7 +55,7 @@ describe('Procedure (e2e)', () => {
 
 	it('/procedures/id (PUT) с неверным токеном', async () => {
 		await request(app.getHttpServer())
-			.put(`/procedures/${id}`)
+			.put(`/api/procedures/${id}`)
 			.set('Authorization', 'Bearer wrong_token')
 			.send({ name: 'TEST' })
 			.expect(401)
@@ -76,7 +69,7 @@ describe('Procedure (e2e)', () => {
 		}
 
 		const res = await request(app.getHttpServer())
-			.put(`/procedures/${id}`)
+			.put(`/api/procedures/${id}`)
 			.set('Authorization', `Bearer ${token}`)
 			.send(data)
 			.expect(200)
@@ -85,14 +78,14 @@ describe('Procedure (e2e)', () => {
 
 	it('/procedures/:id (DELETE) с неверным токеном', async () => {
 		await request(app.getHttpServer())
-			.delete(`/procedures/${id}`)
+			.delete(`/api/procedures/${id}`)
 			.set('Authorization', 'Bearer wrong_token')
 			.expect(401)
 	})
 
 	it('/procedures/:id (DELETE) с корректным токеном', async () => {
 		const res = await request(app.getHttpServer())
-			.delete(`/procedures/${id}`)
+			.delete(`/api/procedures/${id}`)
 			.set('Authorization', `Bearer ${token}`)
 			.expect(200)
 		expect(res.body.isDeleted).toBe(true)

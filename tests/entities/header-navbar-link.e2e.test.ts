@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals'
-import { INestApplication, ValidationPipe } from '@nestjs/common'
-import { Test, TestingModule } from '@nestjs/testing'
+import { INestApplication } from '@nestjs/common'
+import { testApp } from '../app'
 import request from 'supertest'
 import { loginAdmin } from '../login-admin'
-import { AppModule } from '../../src/app.module'
 
 describe('HeaderNavbarLink (e2e)', () => {
 	let app: INestApplication
@@ -11,34 +10,28 @@ describe('HeaderNavbarLink (e2e)', () => {
 	let id: string
 
 	beforeAll(async () => {
-		const moduleFixture: TestingModule = await Test.createTestingModule({
-			imports: [AppModule],
-		}).compile()
+		app = await testApp()
 
-		app = moduleFixture.createNestApplication()
-		app.useGlobalPipes(new ValidationPipe({ whitelist: true }))
-		await app.init()
-
-		token = await loginAdmin(app)
+		token = await loginAdmin(app, '/api')
 	})
 
 	afterAll(async () => {
 		await request(app.getHttpServer())
-			.delete('/delete-marked-for-deletion')
+			.delete('/api/delete-marked-for-deletion')
 			.set('Authorization', `Bearer ${token}`)
 		await app.close()
 	})
 
 	it('/header-navbar-links (GET)', async () => {
 		const res = await request(app.getHttpServer())
-			.get('/header-navbar-links')
+			.get('/api/header-navbar-links')
 			.expect(200)
 		expect(Array.isArray(res.body)).toBe(true)
 	})
 
 	it('/header-navbar-links (POST) с неверным токеном', async () => {
 		await request(app.getHttpServer())
-			.post('/header-navbar-links')
+			.post('/api/header-navbar-links')
 			.set('Authorization', 'Bearer wrong_token')
 			.send({ name: 'TEST' })
 			.expect(401)
@@ -48,7 +41,7 @@ describe('HeaderNavbarLink (e2e)', () => {
 		const data = { name: 'TEST', link: '/TEST', language: 'ru' }
 
 		const res = await request(app.getHttpServer())
-			.post('/header-navbar-links')
+			.post('/api/header-navbar-links')
 			.set('Authorization', `Bearer ${token}`)
 			.send(data)
 			.expect(201)
@@ -58,7 +51,7 @@ describe('HeaderNavbarLink (e2e)', () => {
 
 	it('/header-navbar-links/id (PUT) с неверным токеном', async () => {
 		await request(app.getHttpServer())
-			.put(`/header-navbar-links/${id}`)
+			.put(`/api/header-navbar-links/${id}`)
 			.set('Authorization', 'Bearer wrong_token')
 			.send({ name: 'TEST' })
 			.expect(401)
@@ -68,7 +61,7 @@ describe('HeaderNavbarLink (e2e)', () => {
 		const data = { name: 'TEST 2', link: '/TEST_2', language: 'en' }
 
 		const res = await request(app.getHttpServer())
-			.put(`/header-navbar-links/${id}`)
+			.put(`/api/header-navbar-links/${id}`)
 			.set('Authorization', `Bearer ${token}`)
 			.send(data)
 			.expect(200)
@@ -77,14 +70,14 @@ describe('HeaderNavbarLink (e2e)', () => {
 
 	it('/header-navbar-links/:id (DELETE) с неверным токеном', async () => {
 		await request(app.getHttpServer())
-			.delete(`/header-navbar-links/${id}`)
+			.delete(`/api/header-navbar-links/${id}`)
 			.set('Authorization', 'Bearer wrong_token')
 			.expect(401)
 	})
 
 	it('/header-navbar-links/:id (DELETE) с корректным токеном', async () => {
 		const res = await request(app.getHttpServer())
-			.delete(`/header-navbar-links/${id}`)
+			.delete(`/api/header-navbar-links/${id}`)
 			.set('Authorization', `Bearer ${token}`)
 			.expect(200)
 		expect(res.body.isDeleted).toBe(true)
