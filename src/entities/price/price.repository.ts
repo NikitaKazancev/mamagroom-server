@@ -13,7 +13,7 @@ const published = {
 	breed: { isDeleted: false },
 	procedure: { isDeleted: false },
 }
-const include = { procedure: { select: { name: true, id: true } } }
+const include = { procedure: { select: { name: true, id: true, isDeleted: true } } }
 
 @Injectable()
 export class PriceRepository {
