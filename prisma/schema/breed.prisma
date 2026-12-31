@@ -1,24 +1,25 @@
 model Breed {
-   id   String @id @unique @default(cuid())
-   name String @unique
+  id   String @id @default(cuid())
+  name String
 
-   type BreedType @default(smallDog)
+  type BreedType @default(smallDog)
 
-   language  String   @default("ru")
-   createdAt DateTime @default(now()) @map("created_at")
-   updatedAt DateTime @updatedAt() @map("updated_at")
-   isDeleted Boolean  @default(false) @map("is_deleted")
+  language  String   @default("ru")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt() @map("updated_at")
+  isDeleted Boolean  @default(false) @map("is_deleted")
 
-   price          Price[]
+  prices Price[]
 
-   @@map("breeds")
+  @@unique([language, name])
+  @@map("breeds")
 }
 
 enum BreedType {
-   cat
-   smallDog  @map("small_dog")
-   mediumDog @map("medium_dog")
-   bigDog    @map("big_dog")
+  cat
+  smallDog  @map("small_dog")
+  mediumDog @map("medium_dog")
+  bigDog    @map("big_dog")
 
-   @@map("breed_types")
+  @@map("breed_types")
 }

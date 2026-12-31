@@ -1,11 +1,12 @@
 model MainSlider {
-   id        String @id @unique @default(cuid())
-   imageName String @map("image_name")
-   order     Int
+  id        String @id @default(cuid())
+  imageName String @map("image_name")
+  order     Int
 
-   createdAt DateTime @default(now()) @map("created_at")
-   updatedAt DateTime @updatedAt() @map("updated_at")
-   isDeleted Boolean  @default(false) @map("is_deleted")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt() @map("updated_at")
+  isDeleted Boolean  @default(false) @map("is_deleted")
 
-   @@map("main_slider")
+  @@unique([order], map: "slide_position_key")
+  @@map("main_slider")
 }

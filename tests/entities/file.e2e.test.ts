@@ -189,7 +189,13 @@ describe('Images', () => {
 		const path = '/api/masters/' + body.id
 		try {
 			expect(body.imageName).toMatch(/^\/static\/masters\/[a-f0-9-]+\.webp$/)
-			await add().expect(409)
+			await http()
+				.put('/api/masters/missing')
+				.set('Authorization', admin)
+				.field('language', 'ru')
+				.field('name', name)
+				.attach('file', webp, 'missing.webp')
+				.expect(404)
 			expect(await readdir(join(root, 'masters'))).toHaveLength(1)
 			const update = await http()
 				.put(path)

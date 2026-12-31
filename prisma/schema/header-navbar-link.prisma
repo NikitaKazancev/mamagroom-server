@@ -1,17 +1,19 @@
 model HeaderNavbarLink {
-   id       String             @id @unique @default(cuid())
-   name     String             @unique
-   link     String?
-   sublinks HeaderNavbarLink[] @relation("HeaderNavbarSubliks")
-   order    Int
+  id       String             @id @default(cuid())
+  name     String
+  link     String?
+  sublinks HeaderNavbarLink[] @relation("HeaderNavbarSublinks")
+  order    Int
 
-   language  String   @default("ru")
-   createdAt DateTime @default(now()) @map("created_at")
-   updatedAt DateTime @updatedAt() @map("updated_at")
-   isDeleted Boolean  @default(false) @map("is_deleted")
+  language  String   @default("ru")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt() @map("updated_at")
+  isDeleted Boolean  @default(false) @map("is_deleted")
 
-   parentLinkId     String?           @map("parent_link_id")
-   headerNavbarLink HeaderNavbarLink? @relation("HeaderNavbarSubliks", fields: [parentLinkId], references: [id], onDelete: Cascade)
+  parentLinkId String?           @map("parent_link_id")
+  parent       HeaderNavbarLink? @relation("HeaderNavbarSublinks", fields: [parentLinkId], references: [id], onDelete: Cascade)
 
-   @@map("header_navbar_links")
+  @@unique([language, name])
+  @@unique([parentLinkId, language, order], map: "menu_position_key")
+  @@map("header_navbar_links")
 }

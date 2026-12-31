@@ -10,52 +10,18 @@ export class AppController {
 	@Delete('delete-marked-for-deletion')
 	@Auth(Role.deleteMarkedForDeletion)
 	async deleteMarkedForDeletion() {
+		const where = { isDeleted: true }
+		// Cascades also remove unmarked prices, sublinks and sessions of purged parents.
 		await this.prisma.$transaction([
-			this.prisma.procedure.deleteMany({
-				where: {
-					isDeleted: true,
-				},
-			}),
-			this.prisma.breed.deleteMany({
-				where: {
-					isDeleted: true,
-				},
-			}),
-			this.prisma.headerNavbarLink.deleteMany({
-				where: {
-					isDeleted: true,
-				},
-			}),
-			this.prisma.mainSlider.deleteMany({
-				where: {
-					isDeleted: true,
-				},
-			}),
-			this.prisma.master.deleteMany({
-				where: {
-					isDeleted: true,
-				},
-			}),
-			this.prisma.price.deleteMany({
-				where: {
-					isDeleted: true,
-				},
-			}),
-			this.prisma.user.deleteMany({
-				where: {
-					isDeleted: true,
-				},
-			}),
-			this.prisma.vacancy.deleteMany({
-				where: {
-					isDeleted: true,
-				},
-			}),
-			this.prisma.value.deleteMany({
-				where: {
-					isDeleted: true,
-				},
-			}),
+			this.prisma.price.deleteMany({ where }),
+			this.prisma.headerNavbarLink.deleteMany({ where }),
+			this.prisma.procedure.deleteMany({ where }),
+			this.prisma.breed.deleteMany({ where }),
+			this.prisma.mainSlider.deleteMany({ where }),
+			this.prisma.master.deleteMany({ where }),
+			this.prisma.user.deleteMany({ where }),
+			this.prisma.vacancy.deleteMany({ where }),
+			this.prisma.value.deleteMany({ where }),
 		])
 	}
 }

@@ -1,19 +1,21 @@
 model Price {
-   id          String    @id @default(cuid())
-   breedId     String    @map("breed_id")
-   breed       Breed     @relation(fields: [breedId], references: [id], onDelete: Cascade)
-   procedureId String    @map("procedure_id")
-   procedure   Procedure @relation(fields: [procedureId], references: [id], onDelete: Cascade)
-   weight      Float?
-   time        Float
+  id          String    @id @default(cuid())
+  breedId     String    @map("breed_id")
+  breed       Breed     @relation(fields: [breedId], references: [id], onDelete: Cascade)
+  procedureId String    @map("procedure_id")
+  procedure   Procedure @relation(fields: [procedureId], references: [id], onDelete: Cascade)
+  weight      Float?
+  time        Float
 
-   price       Int
-   maxPrice    Int?
-   description String?
+  price       Int
+  maxPrice    Int?
+  description String?
 
-   createdAt DateTime @default(now()) @map("created_at")
-   updatedAt DateTime @updatedAt() @map("updated_at")
-   isDeleted Boolean  @default(false) @map("is_deleted")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt() @map("updated_at")
+  isDeleted Boolean  @default(false) @map("is_deleted")
 
-   @@map("prices")
+  @@unique([breedId, procedureId, weight, time], map: "price_dimensions_key")
+  @@index([procedureId])
+  @@map("prices")
 }

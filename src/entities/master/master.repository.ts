@@ -12,9 +12,7 @@ export class MasterRepository {
 			where: {
 				...filter,
 			},
-			orderBy: {
-				name: 'asc',
-			},
+			orderBy: [{ name: 'asc' }, { id: 'asc' }],
 		})
 	}
 

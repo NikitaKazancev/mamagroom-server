@@ -67,6 +67,23 @@ function constants(language) {
 	return rows
 }
 
+// PostgreSQL cannot use deferred position constraints with ON CONFLICT
+// DO NOTHING. Never overwrite an existing demo row or an occupied slot.
+async function insertOrdered(tx, model, rows) {
+	let count = 0
+	for (const row of rows) {
+		const { id, language, order, name, title } = row
+		const keys = [{ id }]
+		if (model === 'mainSlider') keys.push({ order })
+		if (model === 'value') keys.push({ language, title }, { language, order })
+		if (model === 'headerNavbarLink') keys.push({ language, name }, { language, order, parentLinkId: null })
+		if (await tx[model].findFirst({ where: { OR: keys }, select: { id: true } })) continue
+		await tx[model].create({ data: row })
+		count++
+	}
+	return { count }
+}
+
 async function seed(db) {
 	const data = {}
 	const add = (model, row) => (data[model] ??= []).push(row)
@@ -112,7 +129,9 @@ async function seed(db) {
 	}
 	await db.$transaction(async tx => {
 		for (const [model, rows] of Object.entries(data)) {
-			const { count } = await tx[model].createMany({ data: rows, skipDuplicates: true })
+			const { count } = ['headerNavbarLink', 'mainSlider', 'value'].includes(model)
+				? await insertOrdered(tx, model, rows)
+				: await tx[model].createMany({ data: rows, skipDuplicates: true })
 			console.log(model, 'inserted', count, 'total', await tx[model].count())
 		}
 	})

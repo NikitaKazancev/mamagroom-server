@@ -1,6 +1,8 @@
 # MamagrooM API
 
-Для разработки нужны Node.js 24.15+ в ветке 24, npm и PostgreSQL. В корне сервера создайте локальный `.env` с адресом `DATABASE_MAIN_URL`, `NODE_ENV=development`, ключом JWT и параметрами OAuth и reCAPTCHA. Для production задайте также `DATABASE_READ_URL`. Секреты в Git не добавляйте.
+Для разработки нужны Node.js 24.15+ в ветке 24, npm и PostgreSQL 15+. В корне сервера создайте локальный `.env` с адресом `DATABASE_MAIN_URL`, `NODE_ENV=development`, ключом JWT и параметрами OAuth и reCAPTCHA. Для production задайте также `DATABASE_READ_URL`. Секреты в Git не добавляйте.
+
+[Схема базы, связи и проверка миграций](docs/database.md). Для создания и обновления БД используйте миграции. Часть ограничений задана вручную в SQL и не воспроизводится через `prisma db push`.
 
 ## Запуск на пустой локальной БД
 

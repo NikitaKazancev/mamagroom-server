@@ -30,7 +30,7 @@ export class HeaderNavbarLinkRepository {
 					: {
 							OR: [
 								{ parentLinkId: null },
-								{ headerNavbarLink: { isDeleted: false } },
+								{ parent: { isDeleted: false } },
 							],
 						}),
 			},
