@@ -1,6 +1,7 @@
 import {
 	ConflictException,
 	Injectable,
+	Logger,
 	UnauthorizedException,
 } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
@@ -76,11 +77,30 @@ export class AuthService {
 		}
 	}
 
+	private cleanup?: NodeJS.Timeout
+
+	onModuleInit() {
+		this.cleanup = setInterval(() => {
+			void this.sweep().catch(() => Logger.warn('Session cleanup unavailable', 'AuthService'))
+		}, 15 * 60_000).unref()
+	}
+
+	onModuleDestroy() {
+		clearInterval(this.cleanup)
+	}
+
+	async sweep() {
+		const expired = await this.db.authSession.findMany({
+			where: { expiresAt: { lte: new Date() } },
+			orderBy: { expiresAt: 'asc' }, take: 500, select: { id: true },
+		})
+		if (expired.length) await this.db.authSession.deleteMany({
+			where: { id: { in: expired.map(row => row.id) }, expiresAt: { lte: new Date() } },
+		})
+	}
+
 	private async issue(user: Account) {
 		const expiresAt = new Date(Date.now() + lifetime * 1000)
-		await this.db.authSession.deleteMany({
-			where: { expiresAt: { lte: new Date() } },
-		})
 		const session = await this.db.$transaction(async tx => {
 			// Serialize issuance with UserRepository.change without holding a lock during Argon2.
 			// A real row update also invalidates a concurrent Serializable revocation snapshot.

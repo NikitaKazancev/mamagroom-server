@@ -164,6 +164,14 @@ describe('API sessions', () => {
 		await expect(app.get(AuthService)['issue'](old)).rejects.toMatchObject({ status: 401 })
 	})
 
+	it('sweeps only expired sessions in bounded batches', async () => {
+		const token = await login()
+		const userId = (await me(token)).body.id
+		const expired = await db.authSession.create({ data: { userId, expiresAt: new Date(0) } })
+		await app.get(AuthService).sweep()
+		expect(await db.authSession.findUnique({ where: { id: expired.id } })).toBeNull()
+		await me(token).expect(200)
+	})
 	it('invalidates sessions on account changes and blocks deleted accounts', async () => {
 		const first = await login()
 		const { body } = await me(first).expect(200)
