@@ -235,6 +235,11 @@ describe('Public catalog and editing', () => {
 			...item('parent'),
 			parentLinkId: child,
 		}).expect(400)
+		await del(menu + '/' + child).expect(200)
+		const removed = await get(menu + '?isDeleted=true').set('Authorization', admin).expect(200)
+		expect(removed.body).toContainEqual(expect.objectContaining({ id: parent,
+			sublinks: [expect.objectContaining({ id: child })] }))
+		await put(menu + '/' + child, { ...item('child'), isDeleted: false }).expect(200)
 		await put(menu + '/' + parent, item('parent')).expect(400)
 		await post(menu, { ...item('deep'), parentLinkId: child }).expect(400)
 		await post(menu, {

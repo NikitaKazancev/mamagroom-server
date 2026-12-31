@@ -16,7 +16,10 @@ export class HeaderNavbarLinkRepository {
 	constructor(private readonly prisma: PrismaService) {}
 	findMany(filter: FindManyFilter) {
 		return this.prisma.headerNavbarLink.findMany({
-			where: { ...filter, parentLinkId: null },
+			where: filter.isDeleted === true
+				? { language: filter.language, parentLinkId: null,
+						OR: [{ isDeleted: true }, { sublinks: { some: { isDeleted: true } } }] }
+				: { ...filter, parentLinkId: null },
 			include: { sublinks: { where: filter, orderBy } },
 			orderBy,
 		})
