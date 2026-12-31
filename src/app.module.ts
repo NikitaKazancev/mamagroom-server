@@ -1,3 +1,4 @@
+import { PurgeService } from './purge.service'
 import { validateEnvironment } from './config'
 import { PrismaModule } from './prisma.module'
 import { Module } from '@nestjs/common'
@@ -52,6 +53,7 @@ import { FileModule } from './file/file.module'
 		AuthModule,
 		UserModule,
 	],
+	providers: [PurgeService],
 	controllers: [AppController],
 })
 export class AppModule {}

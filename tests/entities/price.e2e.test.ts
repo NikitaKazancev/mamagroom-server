@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals'
 import { INestApplication } from '@nestjs/common'
-import { testApp } from '../app'
+import { testApp, purge } from '../app'
 import request from 'supertest'
 import { loginAdmin } from '../login-admin'
 
@@ -23,9 +23,7 @@ describe('Price (e2e)', () => {
 				.delete('/api' + path)
 				.set('Authorization', 'Bearer ' + token)
 		}
-		await request(app.getHttpServer())
-			.delete('/api/delete-marked-for-deletion')
-			.set('Authorization', `Bearer ${token}`)
+		await purge(app, 'Bearer ' + token)
 		await app.close()
 	})
 

@@ -1,3 +1,4 @@
+import { purge } from '../app'
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals'
 import { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
@@ -162,10 +163,7 @@ describe('PostgreSQL integrity', () => {
 				.get('/api/prices/' + id)
 				.expect(200)
 			await mark()
-			await http()
-				.delete('/api/delete-marked-for-deletion')
-				.set('Authorization', admin)
-				.expect(200)
+			await purge(app, admin)
 			expect(await db.price.findUnique({ where: { id } })).toBeNull()
 			expect(await db.breed.count({ where: { id: breedId } })).toBe(
 				path === 'breeds' ? 0 : 1
@@ -176,6 +174,8 @@ describe('PostgreSQL integrity', () => {
 		}
 	)
 	it('purges unmarked sublinks without deleting siblings of their parent', async () => {
+		const path = '/api/delete-marked-for-deletion'
+		const { body } = await http().get(path).set('Authorization', admin).expect(200)
 		const root = await db.headerNavbarLink.create({
 			data: { name: name('root'), order: 10200, isDeleted: true },
 		})
@@ -185,10 +185,9 @@ describe('PostgreSQL integrity', () => {
 		const other = await db.headerNavbarLink.create({
 			data: { name: name('other'), order: 10201 },
 		})
-		await http()
-			.delete('/api/delete-marked-for-deletion')
-			.set('Authorization', admin)
-			.expect(200)
+		await http().delete(path).set('Authorization', admin).set('x-purge-revision', body.revision).expect(409)
+		const report = await purge(app, admin)
+		expect(report.body.counts.dependentLinks).toBe(1)
 		expect(
 			await db.headerNavbarLink.count({
 				where: { id: { in: [root.id, child.id] } },

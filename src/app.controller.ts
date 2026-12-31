@@ -1,11 +1,12 @@
-import { Controller, Delete, Get, ServiceUnavailableException } from '@nestjs/common'
+import { PurgeService } from './purge.service'
+import { Controller, Delete, Headers, Get, ServiceUnavailableException } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { Auth } from './auth/decorators/auth.decorator'
 import { PrismaService } from './prisma.service'
 
 @Controller()
 export class AppController {
-	constructor(private readonly prisma: PrismaService) {}
+	constructor(private readonly prisma: PrismaService, private readonly purge: PurgeService) {}
 
 	@Get('ready')
 	async ready() {
@@ -17,21 +18,15 @@ export class AppController {
 		}
 	}
 
+	@Get('delete-marked-for-deletion')
+	@Auth(Role.deleteMarkedForDeletion)
+	preview() {
+		return this.purge.preview()
+	}
+
 	@Delete('delete-marked-for-deletion')
 	@Auth(Role.deleteMarkedForDeletion)
-	async deleteMarkedForDeletion() {
-		const where = { isDeleted: true }
-		// Cascades also remove unmarked prices, sublinks and sessions of purged parents.
-		await this.prisma.$transaction([
-			this.prisma.price.deleteMany({ where }),
-			this.prisma.headerNavbarLink.deleteMany({ where }),
-			this.prisma.procedure.deleteMany({ where }),
-			this.prisma.breed.deleteMany({ where }),
-			this.prisma.mainSlider.deleteMany({ where }),
-			this.prisma.master.deleteMany({ where }),
-			this.prisma.user.deleteMany({ where }),
-			this.prisma.vacancy.deleteMany({ where }),
-			this.prisma.value.deleteMany({ where }),
-		])
+	deleteMarkedForDeletion(@Headers('x-purge-revision') revision: string) {
+		return this.purge.execute(revision)
 	}
 }
