@@ -7,7 +7,7 @@ export function configureApp(app: INestApplication) {
 	app.setGlobalPrefix('api')
 	app.use(cookieParser())
 	app.enableCors({
-		origin: ['http://localhost', 'https://mamagroom.ru'],
+		origin: process.env.CORS_ORIGINS?.split(',').map(origin => origin.trim()) ?? ['http://localhost', 'https://mamagroom.ru'],
 		credentials: true,
 	})
 	app.useGlobalPipes(

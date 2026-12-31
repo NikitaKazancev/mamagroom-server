@@ -1,3 +1,4 @@
+import { validateEnvironment } from './config'
 import { PrismaModule } from './prisma.module'
 import { Module } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
@@ -29,6 +30,7 @@ import { FileModule } from './file/file.module'
 		}),
 		ConfigModule.forRoot({
 			isGlobal: true,
+			validate: validateEnvironment,
 		}),
 		GoogleRecaptchaModule.forRootAsync({
 			global: true,
