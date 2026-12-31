@@ -158,6 +158,12 @@ describe('API sessions', () => {
 			})
 		).rejects.toMatchObject({ status: 409 })
 	})
+	it('rejects issuance from an obsolete account snapshot', async () => {
+		const old = await db.user.findUniqueOrThrow({ where: { email: account.email } })
+		await db.user.update({ where: { id: old.id }, data: { updatedAt: new Date(old.updatedAt.getTime() + 1) } })
+		await expect(app.get(AuthService)['issue'](old)).rejects.toMatchObject({ status: 401 })
+	})
+
 	it('invalidates sessions on account changes and blocks deleted accounts', async () => {
 		const first = await login()
 		const { body } = await me(first).expect(200)

@@ -81,8 +81,15 @@ export class AuthService {
 		await this.db.authSession.deleteMany({
 			where: { expiresAt: { lte: new Date() } },
 		})
-		const session = await this.db.authSession.create({
-			data: { userId: user.id, expiresAt },
+		const session = await this.db.$transaction(async tx => {
+			// Serialize issuance with UserRepository.change without holding a lock during Argon2.
+			// A real row update also invalidates a concurrent Serializable revocation snapshot.
+			const claimed = await tx.user.updateMany({
+				where: { id: user.id, updatedAt: user.updatedAt, isDeleted: false },
+				data: { updatedAt: user.updatedAt },
+			})
+			if (!claimed.count) throw new UnauthorizedException()
+			return tx.authSession.create({ data: { userId: user.id, expiresAt } })
 		})
 		const token = this.jwt.sign(
 			{ sub: user.id, jti: session.id },
