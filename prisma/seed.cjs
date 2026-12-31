@@ -85,6 +85,24 @@ async function insertOrdered(tx, model, rows) {
 }
 
 async function seed(db) {
+	// Check before creating any files. Never attach demo prices to a real catalog.
+	for (const language of ['ru', 'en']) {
+		const ru = language === 'ru'
+		const breeds = ru ? ['Шпиц','Корги','Лабрадор','Мейн-кун'] : ['Pomeranian','Corgi','Labrador','Maine Coon']
+		const services = ru ? ['Вычёсывание (демо)', 'Стрижка когтей (демо)'] : ['Brushing (demo)', 'Nail trim (demo)']
+		for (const [model, names, ids] of [
+			['breed', breeds, ['smallDog','mediumDog','bigDog','cat']],
+			['procedure', services, ['service-0','service-1']]
+		]) {
+			for (const [index, name] of names.entries()) {
+				const id = 'demo-' + language + '-' + ids[index]
+				const rows = await db[model].findMany({ where: { OR: [{ id }, { language, name }] } })
+				if (rows.some(row => row.id !== id || row.language !== language || row.name !== name || row.isDeleted)) {
+					throw Object.assign(new Error(), {code:'Catalog conflict before demo insert: ' + id})
+				}
+			}
+		}
+	}
 	const data = {}
 	const add = (model, row) => (data[model] ??= []).push(row)
 	for (const page of ['home', 'dogs', 'cats', 'masters', 'vacancies']) {
@@ -127,14 +145,16 @@ async function seed(db) {
 				procedureId: id + 'service-' + j, price: j ? 450 : 1200 + i * 200, time: j ? 15 : 45 + i * 5 })
 		}
 	}
+	const summary = []
 	await db.$transaction(async tx => {
 		for (const [model, rows] of Object.entries(data)) {
 			const { count } = ['headerNavbarLink', 'mainSlider', 'value'].includes(model)
 				? await insertOrdered(tx, model, rows)
 				: await tx[model].createMany({ data: rows, skipDuplicates: true })
-			console.log(model, 'inserted', count, 'total', await tx[model].count())
+			summary.push({model, inserted: count, total: await tx[model].count()})
 		}
 	})
+	console.table(summary)
 }
 
 const db = connect()
