@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { Prisma } from '@prisma/client'
 import { NotFoundException, ConflictException } from '@nestjs/common'
 import {
@@ -33,7 +34,10 @@ export class MyExceptionFilter implements ExceptionFilter {
 				? exception.getResponse()
 				: 'Internal server error'
 
-		const logMessage = `Error ${status} at ${request.method} ${request.path}`
+		const requestId = randomUUID()
+		response.set('X-Request-Id', requestId)
+		const reason = exception instanceof Error ? exception.name : 'Unknown'
+		const logMessage = `[${requestId}] ${reason} Error ${status} at ${request.method} ${request.path}`
 
 		if (status < 500) {
 			this.logger.warn(logMessage)
@@ -48,6 +52,8 @@ export class MyExceptionFilter implements ExceptionFilter {
 		}
 
 		response.status(status).json({
+			requestId,
+			code: status === 409 ? 'CONFLICT' : status === 404 ? 'NOT_FOUND' : 'HTTP_' + status,
 			statusCode: status,
 			timestamp: new Date().toISOString(),
 			path: request.path,

@@ -51,6 +51,7 @@ describe('API sessions', () => {
 		expect(result.headers['access-control-allow-origin']).toBe(
 			'http://localhost'
 		)
+		expect(result.body.requestId).toBe(result.headers['x-request-id'])
 		expect(result.body.path).toBe('/api/users')
 		await api().get('/auth/me').expect(404)
 		await api().delete('/api/delete-marked-for-deletion').expect(401)
