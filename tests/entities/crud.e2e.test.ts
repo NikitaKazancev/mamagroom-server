@@ -76,6 +76,13 @@ describe('Public catalog and editing', () => {
 		await put(url + '/restore', { expectedUpdatedAt: marked.updatedAt, name: 'discard' }).expect(200)
 		expect((await get(url)).body.name).toBe(breed.name)
 	})
+	it('accepts a legacy vacancy with no application link', async () => {
+		const data = { ...ru, name: prefix + 'job-empty', link: '' }
+		const { body } = await post('vacancies', data).expect(201)
+		expect(body.link).toBeNull()
+		await del('vacancies/' + body.id).expect(200)
+		await put('vacancies/' + body.id, { ...data, isDeleted: false }).expect(200)
+	})
 	it('includes cats without type and distinguishes dogs', async () => {
 		for (const [query, visible] of [
 			['', true],

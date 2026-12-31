@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer'
 import { Versioned } from '../revision'
 import { TextField, WebLink, RestoreOnly } from 'src/utils/dtos'
 import { IsIn, IsOptional, IsString } from 'class-validator'
@@ -14,8 +15,10 @@ export class VacancyDto extends Versioned {
 	@IsOptional()
 	description?: string
 
+	@Transform(({ value }) => value === '' ? null : value)
+	@IsOptional()
 	@WebLink()
-	link: string
+	link?: string | null
 
 	@RestoreOnly()
 	isDeleted?: boolean
