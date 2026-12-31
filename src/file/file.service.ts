@@ -22,7 +22,7 @@ import {
 import { encodeImage, imageUrl } from './utils/file.functions'
 
 function errorCode(error: unknown) {
-	return error instanceof Error && 'code' in error ? String(error.code) : 'UNKNOWN'
+	return typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : 'UNKNOWN'
 }
 
 const current = 'main-bg-current.webp'
