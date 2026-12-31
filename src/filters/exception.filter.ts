@@ -41,6 +41,12 @@ export class MyExceptionFilter implements ExceptionFilter {
 			this.logger.error(logMessage)
 		}
 
+		if (request.method === 'GET' && /^\/api\/auth\/(github|google|yandex)\/redirect$/.test(request.path)
+			&& request.headers.accept?.includes('text/html')) {
+			response.set('Cache-Control', 'no-store')
+			return response.redirect(303, '/auth/redirect?failure=' + (status === 409 ? 'conflict' : 'provider'))
+		}
+
 		response.status(status).json({
 			statusCode: status,
 			timestamp: new Date().toISOString(),

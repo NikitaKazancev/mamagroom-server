@@ -129,6 +129,8 @@ describe('API sessions', () => {
 			const res = await api()
 				.get('/api/auth/' + provider)
 				.expect(302)
+			await api().get('/api/auth/' + provider + '/redirect?code=sample&state=bad')
+				.set('Accept', 'text/html').expect(303).expect('Location', '/auth/redirect?failure=provider')
 			expect(
 				new URL(res.headers.location).searchParams.get('state')
 			).toBeTruthy()
