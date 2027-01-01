@@ -1,3 +1,5 @@
+import { LocaleQuery } from 'src/utils/dtos'
+import { catalogId } from '../translations'
 import { CatalogRecovery, Restore } from '../revision'
 import {
 	CatalogGuard,
@@ -39,11 +41,12 @@ export class ProcedureController {
 	@Get(':id')
 	@UseGuards(CatalogGuard)
 	async findById(
+		@Query() query: LocaleQuery,
 		@Param('id') id: string,
 		@CanViewDeleted([Role.procedurePut, Role.procedureDelete])
 		editor: boolean
 	) {
-		return visibleRecord(await this.service.findById(id), editor)
+		return visibleRecord(await this.service.findById(catalogId(id), query.language), editor)
 	}
 
 	@Post()

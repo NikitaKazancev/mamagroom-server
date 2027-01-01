@@ -21,6 +21,11 @@ export class DeletedFilter {
 	@IsBoolean()
 	isDeleted?: boolean
 }
+export class LocaleQuery {
+	@ValidateIf((_, v) => v !== undefined)
+	@IsIn(LANGUAGES_LIST)
+	language?: Language
+}
 export class FindManyFilter extends DeletedFilter {
 	@ValidateIf((_, v) => v !== undefined)
 	@IsIn(LANGUAGES_LIST)

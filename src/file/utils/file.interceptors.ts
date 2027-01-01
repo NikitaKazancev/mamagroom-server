@@ -20,6 +20,6 @@ export const PairUpload = FileFieldsInterceptor(
 	],
 	{
 		storage: memoryStorage(),
-		limits: { fileSize: MAX_IMAGE_BYTES, files: 2, fields: 3, fieldSize: 8192 },
+		limits: { fileSize: MAX_IMAGE_BYTES, files: 2, fields: 5, fieldSize: 8192 },
 	}
 )

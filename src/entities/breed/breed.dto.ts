@@ -1,12 +1,11 @@
 import { Versioned, Restore } from '../revision'
 import { TextField, RestoreOnly } from 'src/utils/dtos'
-import { IsIn, IsEnum, MaxLength } from 'class-validator'
+import { IsEnum, MaxLength } from 'class-validator'
 import { BreedType } from '@prisma/client'
-import { type Language, LANGUAGES_LIST } from 'src/utils/constants'
 
 export class BreedDto extends Versioned {
-	@IsIn(LANGUAGES_LIST)
-	declare language: Language
+	@TextField()
+	declare nameEn: string
 
 	@TextField()
 	declare name: string
@@ -19,6 +18,8 @@ export class BreedDto extends Versioned {
 }
 
 export class WorkDto extends Restore {
+	@TextField() @MaxLength(120) declare workTitleEn: string
+	@TextField() @MaxLength(1200) declare workTextEn: string
 	@TextField() @MaxLength(120) declare workTitle: string
 	@TextField() @MaxLength(1200) declare workText: string
 }

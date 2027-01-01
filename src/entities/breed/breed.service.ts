@@ -1,3 +1,5 @@
+import type { Language } from 'src/utils/constants'
+import { localBreed } from '../translations'
 import { FileService } from 'src/file/file.service'
 import { imageUrl } from 'src/file/utils/file.functions'
 import { Breed } from '@prisma/client'
@@ -21,11 +23,11 @@ export class BreedService {
 		private readonly files: FileService
 	) {}
 	findMany(filter: BreedFilter) {
-		return this.repository.findMany(filter).then(rows => rows.map(present))
+		return this.repository.findMany(filter).then(rows => rows.map(row => localBreed(present(row), filter.language)))
 	}
 
-	findById(id: string) {
-		return this.repository.findById(id).then(row => row && present(row))
+	findById(id: string, language?: Language) {
+		return this.repository.findById(id).then(row => row && localBreed(present(row), language))
 	}
 
 	create(data: BreedDto) {
@@ -44,7 +46,7 @@ export class BreedService {
 			after?: Express.Multer.File[]
 		} = {}
 	) {
-		const { expectedUpdatedAt, workTitle, workText } = dto
+		const { expectedUpdatedAt, workTitle, workText, workTitleEn, workTextEn } = dto
 		const save = (beforeImage: string, afterImage: string) =>
 			this.repository
 				.saveWork(id, expectedUpdatedAt, {
@@ -52,6 +54,8 @@ export class BreedService {
 					afterImage,
 					workTitle,
 					workText,
+					workTitleEn,
+					workTextEn,
 				})
 				.then(present)
 		const before = images.before?.[0],
@@ -69,6 +73,8 @@ export class BreedService {
 			afterImage: null,
 			workTitle: null,
 			workText: null,
+			workTitleEn: null,
+			workTextEn: null,
 		})
 	}
 	delete(id: string) {

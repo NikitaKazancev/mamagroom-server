@@ -1,12 +1,12 @@
 model Constant {
-  language String @default("ru")
-  type     String @default("")
-  name     String
-  value    String
+  type    String  @default("")
+  name    String
+  value   String
+  valueEn String? @map("value_en")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
 
-  @@id([language, type, name])
-  @@map("constants")
+  @@id([type, name])
+  @@map("catalog_constants")
 }

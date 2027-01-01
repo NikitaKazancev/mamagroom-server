@@ -32,16 +32,16 @@ describe('PostgreSQL integrity', () => {
 		await db.user.deleteMany({ where: { email: { startsWith: prefix } } })
 		await app.close()
 	})
-	it('scopes procedure names by language', async () => {
-		const data = { name: name('shared') }
+	it('enforces both translated names independently', async () => {
+		const data = { name: name('shared'), nameEn: name('shared') + " EN" }
 		await db.procedure.create({ data })
-		await db.procedure.create({ data: { ...data, language: 'en' } })
+		await expect(db.procedure.create({ data: { ...data, name: name('other') } })).rejects.toMatchObject(unique)
 		await expect(db.procedure.create({ data })).rejects.toMatchObject(
 			unique
 		)
 	})
 	it('enforces price dimensions including null weight on direct writes', async () => {
-		const data = { name: name('price') }
+		const data = { name: name('price'), nameEn: name('price') + " EN" }
 		const breedId = (await db.breed.create({ data })).id
 		const procedureId = (await db.procedure.create({ data })).id
 		for (const weight of [null, 0, 10]) {
@@ -53,7 +53,7 @@ describe('PostgreSQL integrity', () => {
 		}
 	})
 	it('checks amounts, duration and weight independently of the API', async () => {
-		const data = { name: name('amount') }
+		const data = { name: name('amount'), nameEn: name('amount') + " EN" }
 		const breedId = (await db.breed.create({ data })).id
 		const procedureId = (await db.procedure.create({ data })).id
 		const tier = { breedId, procedureId, time: 60, price: 200 }
@@ -70,12 +70,12 @@ describe('PostgreSQL integrity', () => {
 			).rejects.toThrow(rule)
 		}
 	})
-	it('rejects invalid language and blank names', async () => {
+	it('rejects blank names in either translation', async () => {
 		await expect(
-			db.procedure.create({ data: { name: prefix, language: 'de' } })
-		).rejects.toThrow('procedures_language')
+			db.procedure.create({ data: { name: prefix, nameEn: ' ' } })
+		).rejects.toThrow('procedures_english')
 		await expect(
-			db.procedure.create({ data: { name: '  ' } })
+			db.procedure.create({ data: { name: '  ', nameEn: prefix } })
 		).rejects.toThrow('procedures_text')
 	})
 	it('defaults to no privileges, restricts fullAccess and owns its sessions', async () => {
@@ -99,7 +99,7 @@ describe('PostgreSQL integrity', () => {
 	it.each(['breeds', 'procedures'])(
 		'restores visibility and only cascades on permanent removal of %s',
 		async (path) => {
-			const data = { name: name(path), language: 'ru' }
+			const data = { name: name(path), nameEn: name(path) + " EN" }
 			const breedId = (await db.breed.create({ data })).id
 			const procedureId = (await db.procedure.create({ data })).id
 			const { id } = await db.price.create({

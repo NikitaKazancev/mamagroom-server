@@ -8,11 +8,12 @@ model Price {
   maxWeight   Float?    @map("max_weight")
   time        Float
 
-  price       Int
-  priceFrom   Boolean   @default(false) @map("price_from")
-  billingMinutes Int?   @map("billing_minutes")
-  maxPrice    Int?
-  description String?
+  price          Int
+  priceFrom      Boolean @default(false) @map("price_from")
+  billingMinutes Int?    @map("billing_minutes")
+  maxPrice       Int?
+  description    String?
+  descriptionEn  String? @map("description_en")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
@@ -20,5 +21,5 @@ model Price {
 
   @@unique([breedId, procedureId, weight, maxWeight, time], map: "price_dimensions_key")
   @@index([procedureId])
-  @@map("prices")
+  @@map("catalog_prices")
 }

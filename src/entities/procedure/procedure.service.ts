@@ -1,3 +1,5 @@
+import type { Language } from 'src/utils/constants'
+import { localProcedure } from '../translations'
 import { Injectable } from '@nestjs/common'
 import { ProcedureRepository } from './procedure.repository'
 import { ProcedureDto } from './procedure.dto'
@@ -7,11 +9,11 @@ import { FindManyFilter } from 'src/utils/dtos'
 export class ProcedureService {
 	constructor(private readonly repository: ProcedureRepository) {}
 	findMany(filter: FindManyFilter) {
-		return this.repository.findMany(filter)
+		return this.repository.findMany(filter).then(rows => rows.map(row => localProcedure(row, filter.language)))
 	}
 
-	findById(id: string) {
-		return this.repository.findById(id)
+	findById(id: string, language?: Language) {
+		return this.repository.findById(id).then(row => row && localProcedure(row, language))
 	}
 
 	create(data: ProcedureDto) {

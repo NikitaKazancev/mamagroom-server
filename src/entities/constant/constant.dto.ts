@@ -1,10 +1,9 @@
+import { Versioned } from '../revision'
 import { IsIn, IsString, Matches, ValidateIf } from 'class-validator'
 import { type Language, LANGUAGES_LIST } from 'src/utils/constants'
 import { types, names } from './utils/constant.types'
 
-export class ConstantDimensionsDto {
-	@IsIn(LANGUAGES_LIST)
-	declare language: Language
+export class ConstantDimensionsDto extends Versioned {
 	@IsIn(types)
 	declare type: string
 	@IsIn(names)
@@ -16,7 +15,8 @@ export class ConstantDto extends ConstantDimensionsDto {
 	declare value: string
 	@ValidateIf((_, v) => v !== undefined)
 	@IsString()
-	expectedValue?: string
+	@Matches(/\S/)
+	valueEn?: string
 }
 export class ConstantFilterDto {
 	@ValidateIf((_, v) => v !== undefined)

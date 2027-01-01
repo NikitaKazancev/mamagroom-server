@@ -10,9 +10,9 @@ import {
 	Max,
 	IsPositive,
 } from 'class-validator'
-import { DeletedFilter, Numeric, TextField, RestoreOnly } from 'src/utils/dtos'
+import { FindManyFilter, Numeric, TextField, RestoreOnly } from 'src/utils/dtos'
 
-export class PriceFilter extends DeletedFilter {
+export class PriceFilter extends FindManyFilter {
 	@IsOptional() @TextField() breedId?: string
 	@IsOptional() @TextField() procedureId?: string
 	@IsOptional() @Numeric() @IsNumber() @Min(0) weight?: number
@@ -32,5 +32,6 @@ export class PriceDto extends Versioned {
 	@IsOptional() @Numeric(true) @IsInt() @Min(0) @Max(2147483647) maxPrice?:
 		number | null
 	@IsOptional() @IsString() description?: string
+	@IsOptional() @IsString() descriptionEn?: string
 	@RestoreOnly() isDeleted?: boolean
 }

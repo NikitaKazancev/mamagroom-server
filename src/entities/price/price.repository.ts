@@ -13,12 +13,12 @@ const published = {
 	breed: { isDeleted: false },
 	procedure: { isDeleted: false },
 }
-const include = { procedure: { select: { name: true, id: true, isDeleted: true, description: true } } }
+const include = { procedure: { select: { name: true, nameEn: true, descriptionEn: true, id: true, isDeleted: true, description: true } } }
 
 @Injectable()
 export class PriceRepository {
 	constructor(private readonly prisma: PrismaService) {}
-	findMany(filter: PriceFilter) {
+	findMany({ language, ...filter }: PriceFilter) {
 		return this.prisma.price.findMany({
 			where: {
 				...filter,
@@ -26,7 +26,7 @@ export class PriceRepository {
 			},
 			include,
 			orderBy: [
-				{ procedure: { name: 'asc' } },
+				{ procedure: language === 'en' ? { nameEn: 'asc' } : { name: 'asc' } },
 				{ weight: { sort: 'asc', nulls: 'first' } },
 				{ maxWeight: 'asc' },
 				{ time: 'asc' },
@@ -68,8 +68,6 @@ export class PriceRepository {
 				where: { id: procedureId, isDeleted: false },
 			})
 			if (!breed || !procedure) throw new NotFoundException()
-			if (breed.language !== procedure.language)
-				throw new BadRequestException('Languages differ')
 			const duplicate = await tx.price.findFirst({
 				where: {
 					breedId,

@@ -34,7 +34,7 @@ describe('Breed (e2e)', () => {
 	})
 
 	it('/breeds (POST) с корректным токеном', async () => {
-		const data = { name: 'TEST', type: 'bigDog', language: 'ru' }
+		const data = { name: 'TEST', type: 'bigDog', nameEn: 'Test EN' }
 
 		const res = await request(app.getHttpServer())
 			.post('/api/breeds')
@@ -54,7 +54,7 @@ describe('Breed (e2e)', () => {
 	})
 
 	it('/breeds/id (PUT) с корректным токеном', async () => {
-		const data = { name: 'TEST 2', type: 'smallDog', language: 'en' }
+		const data = { name: 'TEST 2', type: 'smallDog', nameEn: 'Test 2 EN' }
 
 		const res = await request(app.getHttpServer())
 			.put(`/api/breeds/${id}`)

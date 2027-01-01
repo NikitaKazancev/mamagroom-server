@@ -1,10 +1,10 @@
 model Breed {
-  id   String @id @default(cuid())
-  name String
+  id     String @id @default(cuid())
+  name   String @unique
+  nameEn String @unique @map("name_en")
 
   type BreedType @default(smallDog)
 
-  language  String   @default("ru")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt() @map("updated_at")
   isDeleted Boolean  @default(false) @map("is_deleted")
@@ -14,10 +14,12 @@ model Breed {
   workTitle   String? @map("work_title")
   workText    String? @map("work_text")
 
+  workTitleEn String? @map("work_title_en")
+  workTextEn  String? @map("work_text_en")
+
   prices Price[]
 
-  @@unique([language, name])
-  @@map("breeds")
+  @@map("catalog_breeds")
 }
 
 enum BreedType {

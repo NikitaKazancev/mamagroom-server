@@ -181,7 +181,7 @@ describe('Permissions', () => {
 		await http()
 			.put('/api/breeds/fixture')
 			.set('Authorization', editor.token)
-			.send({ name: 'Test', type: 'smallDog', language: 'ru', isDeleted: true })
+			.send({ name: 'Test', type: 'smallDog', nameEn: 'Test EN', isDeleted: true })
 			.expect(400)
 	})
 	it('rejects stale user edits and stale deletion without changing another edit', async () => {

@@ -31,7 +31,7 @@ describe('Public catalog and editing', () => {
 			.set('Authorization', admin)
 	const get = (path: string) => http().get('/api/' + path)
 	const prefix = randomUUID()
-	const ru = { language: 'ru' }
+	const ru = { nameEn: prefix + ' EN' }
 	const breed = { ...ru, name: prefix, type: 'cat' }
 	const price = (time: number) => ({ breedId, procedureId, price: 200, time })
 	beforeAll(async () => {
@@ -65,6 +65,27 @@ describe('Public catalog and editing', () => {
 		await put(url + '/restore', { expectedUpdatedAt: marked.updatedAt, name: 'discard' }).expect(200)
 		expect((await get(url)).body.name).toBe(breed.name)
 	})
+	it('edits both translations together and keeps just one tariff across languages', async () => {
+		const url = 'breeds/' + breedId
+		const old = (await get(url)).body.updatedAt
+		await put(url, { ...breed, nameEn: ' ', expectedUpdatedAt: old }).expect(400)
+		const next = { ...breed, nameEn: prefix + ' new' }
+		await put(url, { ...next, expectedUpdatedAt: old }).expect(200)
+		await put(url, { ...breed, expectedUpdatedAt: old }).expect(409)
+		const first = (await get(url + '?language=ru')).body
+		expect((await get(url + '?language=en')).body).toMatchObject({
+			id: breedId, name: next.nameEn, updatedAt: first.updatedAt, type: first.type,
+		})
+		const tier = (await post('prices', price(67)).expect(201)).body
+		await put('prices/' + tier.id, { ...price(67), price: 350, expectedUpdatedAt: tier.updatedAt }).expect(200)
+		for (const language of ['ru', 'en']) {
+			const rows = (await get('prices?language=' + language + '&breedId=' + breedId)).body
+			expect(rows).toMatchObject([{ id: tier.id, price: 350, procedure: {
+				id: procedureId, name: language === 'ru' ? prefix : ru.nameEn,
+			} }])
+		}
+		await db.price.delete({ where: { id: tier.id } })
+	})
 	it('includes cats without type and distinguishes dogs', async () => {
 		for (const [query, visible] of [
 			['', true],
@@ -94,7 +115,7 @@ describe('Public catalog and editing', () => {
 		await post(path, data).expect(400)
 	})
 	it('hides deleted rows except from the matching editors and supports restoration', async () => {
-		const data = { ...ru, name: prefix + 'hidden' }
+		const data = { nameEn: prefix + ' hidden', name: prefix + 'hidden' }
 		const { body } = await post('procedures', data).expect(201)
 		const path = 'procedures/' + body.id
 		await del(path).expect(200)
@@ -181,14 +202,7 @@ describe('Public catalog and editing', () => {
 		}).expect(201)
 		expect(body).toMatchObject({ weight: null, maxPrice: null, time: 50 })
 		await put('prices/' + body.id, { ...p, breedId: 'missing' }).expect(404)
-		const other = await post('procedures', {
-			language: 'en',
-			name: prefix + 'en',
-		}).expect(201)
-		await put('prices/' + body.id, {
-			...p,
-			procedureId: other.body.id,
-		}).expect(400)
+		await post('procedures', { name: prefix + 'incomplete', language: 'en' }).expect(400)
 		await del('procedures/' + procedureId).expect(200)
 		try {
 			await post('prices', price(51)).expect(404)

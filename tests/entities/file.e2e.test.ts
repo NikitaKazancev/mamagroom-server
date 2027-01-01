@@ -42,7 +42,7 @@ describe('Images', () => {
 		await rm(root, { recursive: true, force: true })
 	})
 	it('publishes the two photos together and rejects incomplete or stale work', async () => {
-		const breed = await db.breed.create({ data: { name: randomUUID() } })
+		const breed = await db.breed.create({ data: { name: randomUUID(), nameEn: randomUUID() } })
 		const url = '/api/breeds/' + breed.id + '/work'
 		const form = () =>
 			http()
@@ -51,6 +51,8 @@ describe('Images', () => {
 				.field('expectedUpdatedAt', breed.updatedAt.toISOString())
 				.field('workTitle', 'Стрижка')
 				.field('workText', 'Оставили ушки')
+				.field('workTextEn', 'Kept the ears')
+				.field('workTitleEn', 'Haircut')
 		const pair = () =>
 			form().attach('before', webp, 'before.webp').attach('after', webp, 'after.webp')
 		try {
@@ -71,6 +73,9 @@ describe('Images', () => {
 						.expect(200)
 				).body
 			).toMatchObject({ afterImage: body.afterImage, workTitle: 'Стрижка' })
+			expect((await http().get('/api/breeds/' + breed.id + '?language=en')).body).toMatchObject({
+				workTitle: 'Haircut', workText: 'Kept the ears', beforeImage: body.beforeImage, afterImage: body.afterImage,
+			})
 			await pair().expect(409)
 			expect(await readdir(join(root, 'breeds'))).toHaveLength(2)
 			const updated = await http()
@@ -79,6 +84,7 @@ describe('Images', () => {
 				.send({
 					expectedUpdatedAt: body.updatedAt,
 					workTitle: 'Груминг',
+					workTitleEn: 'Grooming', workTextEn: 'Note',
 					workText: 'Описание',
 				})
 				.expect(200)

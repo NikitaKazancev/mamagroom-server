@@ -1,3 +1,5 @@
+import { LocaleQuery } from 'src/utils/dtos'
+import { catalogId } from '../translations'
 import { CatalogRecovery, Restore } from '../revision'
 import {
 	CatalogGuard,
@@ -37,10 +39,11 @@ export class PriceController {
 	@Get(':id')
 	@UseGuards(CatalogGuard)
 	async findById(
+		@Query() query: LocaleQuery,
 		@Param('id') id: string,
 		@CanViewDeleted([Role.pricePut, Role.priceDelete]) editor: boolean
 	) {
-		return visibleRecord(await this.service.findById(id, editor), editor)
+		return visibleRecord(await this.service.findById(catalogId(id), editor, query.language), editor)
 	}
 
 	@Post()

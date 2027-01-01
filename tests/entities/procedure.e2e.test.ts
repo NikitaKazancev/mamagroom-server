@@ -39,7 +39,7 @@ describe('Procedure (e2e)', () => {
 		const data = {
 			name: 'TEST',
 			description: 'cool procedure',
-			language: 'ru',
+			nameEn: 'Test EN',
 		}
 
 		const res = await request(app.getHttpServer())
@@ -63,7 +63,7 @@ describe('Procedure (e2e)', () => {
 		const data = {
 			name: 'TEST 2',
 			description: 'great procedure',
-			language: 'en',
+			nameEn: 'Test 2 EN',
 		}
 
 		const res = await request(app.getHttpServer())

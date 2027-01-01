@@ -47,7 +47,7 @@ describe('Price (e2e)', () => {
 			.send({
 				name: 'TEST',
 				description: '',
-				language: 'ru',
+				nameEn: 'Test EN',
 			})
 			.expect(201)
 		const breedRes = await request(app.getHttpServer())
@@ -56,7 +56,7 @@ describe('Price (e2e)', () => {
 			.send({
 				name: 'TEST',
 				type: 'smallDog',
-				language: 'ru',
+				nameEn: 'Test EN',
 			})
 			.expect(201)
 

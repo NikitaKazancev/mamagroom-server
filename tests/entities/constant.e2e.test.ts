@@ -13,8 +13,8 @@ import { AppModule } from '../../src/app.module'
 describe('Constant API', () => {
 	let app: INestApplication, db: PrismaService, admin: string
 	const url = '/api/constants'
-	const key = { language: 'en', type: 'home-page', name: 'main-title' }
-	const row = { ...key, value: 'First' }
+	const key = { type: 'home-page', name: 'main-title' }
+	const row = { ...key, value: 'Первый', valueEn: 'First' }
 	const http = () => request(app.getHttpServer())
 	const ids: string[] = []
 	async function editor(role: Role) {
@@ -66,7 +66,7 @@ describe('Constant API', () => {
 			{ ...row, value: 42 },
 			{ ...row, type: 'reviews' },
 			{ ...row, name: 'rating' },
-			{ ...row, language: 'de' },
+			{ ...row, valueEn: ' ' }, { ...row, valueEn: undefined },
 		]) {
 			await http().post(url).set('Authorization', admin).send(data).expect(400)
 		}
@@ -92,7 +92,7 @@ describe('Constant API', () => {
 			['amount', '0'],
 		]) {
 			const dimensions = { ...key, type: 'reviews', name }
-			await http()
+			const created = await http()
 				.post(url)
 				.set('Authorization', admin)
 				.send({ ...dimensions, value })
@@ -100,7 +100,7 @@ describe('Constant API', () => {
 			await http()
 				.delete(url)
 				.set('Authorization', admin)
-				.query(dimensions)
+				.query({ ...dimensions, expectedUpdatedAt: created.body.updatedAt })
 				.expect(200)
 		}
 	})
@@ -109,7 +109,7 @@ describe('Constant API', () => {
 		await http().put(url).send(row).expect(401)
 		await http().delete(url).query(key).expect(401)
 	})
-	it('supports first publish, independent translations, editing, deletion and recreation', async () => {
+	it('supports first publish, atomic translations, editing, deletion and recreation', async () => {
 		const creator = await editor('constantPost'),
 			editorToken = await editor('constantPut'),
 			remover = await editor('constantDelete')
@@ -117,8 +117,8 @@ describe('Constant API', () => {
 		await http()
 			.put(url)
 			.set('Authorization', editorToken)
-			.send(row)
-			.expect(404)
+			.send({ ...row, expectedUpdatedAt: new Date().toISOString() })
+			.expect(409)
 		await http()
 			.post(url)
 			.set('Authorization', editorToken)
@@ -134,39 +134,21 @@ describe('Constant API', () => {
 			.set('Authorization', editorToken)
 			.query(key)
 			.expect(403)
-		const ru = { ...key, language: 'ru' }
-		await http()
-			.post(url)
-			.set('Authorization', admin)
-			.send({ ...ru, value: 'RU' })
-			.expect(201)
-		await http()
-			.put(url)
-			.set('Authorization', editorToken)
-			.send({ ...row, value: 'Second' })
-			.expect(200)
-		expect((await http().get(url).query(key).expect(200)).body).toMatchObject([
-			{ ...key, value: 'Second' },
-		])
-		expect((await http().get(url).query(ru).expect(200)).body).toMatchObject([
-			{ ...ru, value: 'RU' },
-		])
-		await http()
-			.delete(url)
-			.set('Authorization', remover)
-			.query(key)
-			.expect(200)
-		await http()
-			.delete(url)
-			.set('Authorization', remover)
-			.query(key)
-			.expect(404)
-		await http().post(url).set('Authorization', creator).send(row).expect(201)
-		for (const dimensions of [key, ru])
-			await http()
-				.delete(url)
-				.set('Authorization', admin)
-				.query(dimensions)
-				.expect(200)
+		const version = results.find(r => r.status === 201)!.body.updatedAt
+		const draft = { ...row, value: 'Второй', valueEn: 'Second', expectedUpdatedAt: version }
+		const updated = await http().put(url).set('Authorization', editorToken).send(draft).expect(200)
+		await http().put(url).set('Authorization', editorToken).send({ ...draft, valueEn: 'Lost' }).expect(409)
+		for (const [language, value] of [['ru', 'Второй'], ['en', 'Second']]) {
+			expect((await http().get(url).query({ ...key, language })).body).toMatchObject([
+				{ ...key, value, updatedAt: updated.body.updatedAt },
+			])
+		}
+		await http().delete(url).set('Authorization', remover).query({ ...key, expectedUpdatedAt: version }).expect(409)
+		await http().delete(url).set('Authorization', remover)
+			.query({ ...key, expectedUpdatedAt: updated.body.updatedAt }).expect(200)
+		await http().get(url).query(key).expect(200, [])
+		const recreated = await http().post(url).set('Authorization', creator).send(row).expect(201)
+		await http().delete(url).set('Authorization', admin)
+			.query({ ...key, expectedUpdatedAt: recreated.body.updatedAt }).expect(200)
 	})
 })

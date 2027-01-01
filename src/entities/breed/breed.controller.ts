@@ -1,3 +1,5 @@
+import { LocaleQuery } from 'src/utils/dtos'
+import { catalogId } from '../translations'
 import { CatalogRecovery, Restore } from '../revision'
 import { CatalogGuard, CanViewDeleted, visibleFilter, visibleRecord } from '../catalog'
 import { BreedFilter } from 'src/utils/dtos'
@@ -38,10 +40,11 @@ export class BreedController {
 	@Get(':id')
 	@UseGuards(CatalogGuard)
 	async findById(
+		@Query() query: LocaleQuery,
 		@Param('id') id: string,
 		@CanViewDeleted([Role.breedPut, Role.breedDelete]) editor: boolean
 	) {
-		return visibleRecord(await this.service.findById(id), editor)
+		return visibleRecord(await this.service.findById(catalogId(id), query.language), editor)
 	}
 
 	@Post()

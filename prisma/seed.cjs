@@ -49,88 +49,82 @@ const services = [
 ];
 async function seed(db) {
   const data = { breed: [], procedure: [], price: [] };
-  for (const language of ["ru", "en"]) {
-    const ru = language === "ru",
-      prefix = "demo-" + language + "-";
-    for (const [j, pair] of services.entries())
-      data.procedure.push({
-        id: prefix + "service-" + j,
-        language,
-        name: ru ? pair[0] + " (демо)" : pair[1] + " (demo)",
-      });
-    for (const [i, [slug, type, russian, english]] of breeds.entries()) {
-      const breedId = prefix + slug,
-        cat = type === "cat";
-      data.breed.push({
-        id: breedId,
-        type,
-        language,
-        name: ru ? russian : english,
-      });
-      const [kg, start] = {
-        smallDog: [3, 2400],
-        mediumDog: [10, 3100],
-        bigDog: [25, 4200],
-        cat: [4, 2700],
-      }[type];
-      const add = (
-        j,
+  const prefix = "demo-ru-";
+  for (const [j, pair] of services.entries())
+    data.procedure.push({
+      id: prefix + "service-" + j,
+      name: pair[0] + " (демо)",
+      nameEn: pair[1] + " (demo)",
+    });
+  for (const [i, [slug, type, russian, english]] of breeds.entries()) {
+    const breedId = prefix + slug,
+      cat = type === "cat";
+    data.breed.push({
+      id: breedId,
+      type,
+      name: russian,
+      nameEn: english,
+    });
+    const [kg, start] = {
+      smallDog: [3, 2400],
+      mediumDog: [10, 3100],
+      bigDog: [25, 4200],
+      cat: [4, 2700],
+    }[type];
+    const add = (
+      j,
+      price,
+      time,
+      weight = null,
+      maxPrice = null,
+      description = null,
+      suffix = "",
+    ) =>
+      data.price.push({
+        id: breedId + "-" + j + suffix,
+        breedId,
+        procedureId: prefix + "service-" + j,
         price,
         time,
-        weight = null,
-        maxPrice = null,
-        description = null,
-        suffix = "",
-      ) =>
-        data.price.push({
-          id: breedId + "-" + j + suffix,
-          breedId,
-          procedureId: prefix + "service-" + j,
-          price,
-          time,
-          weight,
-          maxPrice,
-          description,
-        });
-      add(0, 1200 + (i % 4) * 200, 45 + (i % 4) * 5);
-      add(1, 450, 15);
+        weight,
+        maxPrice,
+        description: description?.[0],
+        descriptionEn: description?.[1],
+      });
+    add(0, 1200 + (i % 4) * 200, 45 + (i % 4) * 5);
+    add(1, 450, 15);
+    add(
+      2,
+      start,
+      90,
+      kg,
+      null,
+      ["Мытьё, сушка, расчёсывание и когти", "Bath, drying, brushing and nails"],
+    );
+    add(
+      2,
+      start + 400,
+      120,
+      kg,
+      start + 800,
+      ["Дополнительное время для густой шерсти", "Extra time for a dense coat"],
+      "-long",
+    );
+    add(2, start + 900, 120, kg * 2, null, null, "-large");
+    add(3, start - 700, 60);
+    if (!cat)
       add(
-        2,
-        start,
-        90,
-        kg,
+        4,
+        1100,
+        30,
         null,
-        ru
-          ? "Мытьё, сушка, расчёсывание и когти"
-          : "Bath, drying, brushing and nails",
+        null,
+        ["Первый короткий визит", "Short first visit"],
       );
-      add(
-        2,
-        start + 400,
-        120,
-        kg,
-        start + 800,
-        ru
-          ? "Дополнительное время для густой шерсти"
-          : "Extra time for a dense coat",
-        "-long",
-      );
-      add(2, start + 900, 120, kg * 2, null, null, "-large");
-      add(3, start - 700, 60);
-      if (!cat)
-        add(
-          4,
-          1100,
-          30,
-          null,
-          null,
-          ru ? "Первый короткий визит" : "Short first visit",
-        );
-      add(5, 850, 30);
-      if (["malt", "bichon", "poodle", "york", "spaniel"].includes(slug))
-        add(6, start + 800, 150, kg, start + 1400);
-      else add(7, start - 500, 75, kg);
-    }
+    add(5, 850, 30);
+    if (["malt", "bichon", "poodle", "york", "spaniel"].includes(slug))
+      add(6, start + 800, 150, kg, start + 1400);
+    else add(7, start - 500, 75, kg);
   }
   const summary = [];
   await db.$transaction(
@@ -139,9 +133,9 @@ async function seed(db) {
         if (model !== "price") {
           const matches = await tx[model].findMany({
             where: {
-              OR: rows.flatMap(({ id, language, name }) => [
+              OR: rows.flatMap(({ id, nameEn, name }) => [
                 { id },
-                { language, name },
+                { name }, { nameEn },
               ]),
             },
           });
@@ -152,7 +146,7 @@ async function seed(db) {
                 (r) =>
                   r.id === row.id &&
                   r.name === row.name &&
-                  r.language === row.language &&
+                  r.nameEn === row.nameEn &&
                   r.type === row.type,
               )
             )

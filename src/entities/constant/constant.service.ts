@@ -21,7 +21,11 @@ function validateKey({ type, name }: ConstantFilterDto) {
 function validateConstant(data: ConstantDto) {
 	validateKey(data)
 	const { type, name, value } = data
-	if (type !== 'reviews' || name === 'title') return
+	if (type !== 'reviews' || name === 'title') {
+		if (!data.valueEn) throw new BadRequestException('Translation required')
+		return
+	}
+	if (data.valueEn !== undefined) throw new BadRequestException('One shared number required')
 	if (name.endsWith('amount')) {
 		if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))
 			throw new BadRequestException('Expected a non-negative integer')

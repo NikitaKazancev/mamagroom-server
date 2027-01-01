@@ -1,11 +1,10 @@
 import { Versioned } from '../revision'
 import { TextField, RestoreOnly } from 'src/utils/dtos'
-import { IsIn, IsOptional, IsString } from 'class-validator'
-import { LANGUAGES_LIST, type Language } from 'src/utils/constants'
+import { IsOptional, IsString } from 'class-validator'
 
 export class ProcedureDto extends Versioned {
-	@IsIn(LANGUAGES_LIST)
-	declare language: Language
+	@TextField()
+	declare nameEn: string
 
 	@TextField()
 	declare name: string
@@ -13,6 +12,10 @@ export class ProcedureDto extends Versioned {
 	@IsOptional()
 	@IsString()
 	description?: string
+
+	@IsOptional()
+	@IsString()
+	descriptionEn?: string
 
 	@RestoreOnly()
 	isDeleted?: boolean

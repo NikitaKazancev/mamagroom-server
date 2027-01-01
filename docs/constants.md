@@ -1,28 +1,17 @@
-# Тексты и показатели сайта
+# Тексты и показатели
 
-Первичный ключ в таблице constants состоит из language (ru или en), type и name. Переводы независимы. Источник разрешённых сочетаний — src/entities/constant/utils/constant.types.ts.
+Один ключ type и name в catalog_constants хранит обе версии текста. Перечень допустимых пар задан в src/entities/constant/utils/constant.types.ts. Раздел studio используется на главной. Старые разделы сохранены для совместимости.
 
-| Раздел | Поля |
-| --- | --- |
-| vacancies-page | main-title и main-description |
-| masters-page, cats-page, dogs-page | те же два поля, about-us-title, about-us-description, values-title |
-| home-page | те же пять полей и procedures-for-dogs-title, procedures-for-dogs-description, procedures-for-cats-title, procedures-for-cats-description |
-| reviews | title, rating, amount, personal-rating, personal-amount, clean-rating, clean-amount |
+GET /api/constants?type=studio возвращает value, valueEn и updatedAt для редактора. Можно фильтровать по name. Фильтр language=ru или language=en оставляет только выбранный текст в value. Без записи показывается соответствующий текст из content.ts клиента.
 
-GET /api/constants принимает любые из трёх фильтров ключа. Например, GET /api/constants?language=ru&type=home-page&name=main-title возвращает массив из одной записи либо пустой массив. Запрос без фильтров возвращает все языки. Не храни здесь секреты.
-
-POST /api/constants требует constantPost и создаёт запись (201). При совпадении ключа вернётся 409. PUT требует constantPut и заменяет только value (200). DELETE требует constantDelete и весь ключ в query. Удаление окончательное. Для отсутствующего ключа PUT и DELETE возвращают 404. Все три операции доступны с fullAccess.
-
-Пример тела POST или PUT
+Первое сохранение через POST требует constantPost. Образец тела запроса
 
 ```json
-{"language":"ru","type":"masters-page","name":"about-us-title","value":"Наша команда"}
+{"type":"studio","name":"title","value":"Груминг","valueEn":"Grooming"}
 ```
 
-Значения передаются строками. Текст должен содержать хотя бы один непробельный символ. Общий рейтинг от 0 до 5, personal-rating и clean-rating от 0 до 1 (0.8 означает 80%). Для дробей используй точку. Количество отзывов задаётся целым неотрицательным числом.
+PUT требует constantPut и дополнительно expectedUpdatedAt из GET. DELETE требует constantDelete, type, name и expectedUpdatedAt в query. Удаление окончательное для обеих версий. Конфликт версии или повторное создание возвращает 409. Все операции доступны с fullAccess. Не храни секреты в публичных текстах.
 
-В форме сайта режим сохранения зависит от наличия записи при открытии. Конфликт создания не перезаписывает чужую запись. Обнови страницу перед повторной правкой. Для полей с формами seed не обязателен. Поля, используемые только в разметке для поисковиков, можно заполнить через API.
+Оба текста должны содержать непробельный символ. У прежних числовых показателей reviews (кроме title) одно общее значение value, без valueEn. Оценка от 0 до 5, доля от 0 до 1, количество целое неотрицательное.
 
-Приложение читает константы из основной БД. Next.js кэширует публичные запросы на 1800 секунд. При наличии cookie входа читает без кэша. Успешная запись через Server Action сбрасывает тег constants на обслужившей запрос реплике. Прямой вызов API кэш Next.js не обновляет.
-
-Добавляя поле, согласуй серверный перечень, типы клиента, форму, вывод в обоих языках, тесты и демоданные prisma/seed.cjs. Для новой пары ключей миграция не нужна.
+После записи через админку Next.js сбрасывает тег constants для обоих языков на репликах. Прямой вызов API кэш Next.js не обновляет.
