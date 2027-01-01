@@ -5,9 +5,12 @@ model Price {
   procedureId String    @map("procedure_id")
   procedure   Procedure @relation(fields: [procedureId], references: [id], onDelete: Cascade)
   weight      Float?
+  maxWeight   Float?    @map("max_weight")
   time        Float
 
   price       Int
+  priceFrom   Boolean   @default(false) @map("price_from")
+  billingMinutes Int?   @map("billing_minutes")
   maxPrice    Int?
   description String?
 
@@ -15,7 +18,7 @@ model Price {
   updatedAt DateTime @updatedAt() @map("updated_at")
   isDeleted Boolean  @default(false) @map("is_deleted")
 
-  @@unique([breedId, procedureId, weight, time], map: "price_dimensions_key")
+  @@unique([breedId, procedureId, weight, maxWeight, time], map: "price_dimensions_key")
   @@index([procedureId])
   @@map("prices")
 }

@@ -144,6 +144,17 @@ describe('Public catalog and editing', () => {
 		)
 		await get('prices/' + body.id).expect(200)
 	})
+	it('keeps minimum prices, weight brackets and billing intervals independent of visit duration', async () => {
+		const tier = { ...price(150), priceFrom: true, weight: 6, maxWeight: 11, billingMinutes: 15 }
+		const { body } = await post('prices', tier).expect(201)
+		expect(body).toMatchObject(tier)
+		await post('prices', tier).expect(409)
+		await put('prices/' + body.id, { ...price(150), weight: 12 }).expect(400)
+		const saved = await put('prices/' + body.id, {
+			...price(150), weight: null, maxWeight: 6, billingMinutes: null, priceFrom: false,
+		}).expect(200)
+		expect(saved.body).toMatchObject({ weight: null, maxWeight: 6, billingMinutes: null, priceFrom: false })
+	})
 	it('checks price bounds and relations on create and update', async () => {
 		const p = price(50)
 		for (const fields of [
@@ -151,6 +162,12 @@ describe('Public catalog and editing', () => {
 			{ price: -1 },
 			{ price: 1.2 },
 			{ weight: -1 },
+			{ priceFrom: 'false' },
+			{ priceFrom: null },
+			{ maxWeight: 0 },
+			{ weight: 6, maxWeight: 6 },
+			{ billingMinutes: 0 },
+			{ billingMinutes: 0.5 },
 			{ maxPrice: 10 },
 			{ price: true },
 			{ price: '' },

@@ -61,6 +61,8 @@ describe('PostgreSQL integrity', () => {
 			[{ price: -1 }, 'price_amounts'],
 			[{ maxPrice: 100 }, 'price_amounts'],
 			[{ weight: -1 }, 'price_weight'],
+			[{ weight: 5, maxWeight: 5 }, 'price_weight_range'],
+			[{ billingMinutes: 0 }, 'price_billing'],
 			[{ time: 0 }, 'price_time'],
 		] as const) {
 			await expect(

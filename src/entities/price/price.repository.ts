@@ -27,7 +27,8 @@ export class PriceRepository {
 			include,
 			orderBy: [
 				{ procedure: { name: 'asc' } },
-				{ weight: 'asc' },
+				{ weight: { sort: 'asc', nulls: 'first' } },
+				{ maxWeight: 'asc' },
 				{ time: 'asc' },
 				{ id: 'asc' },
 			],
@@ -51,6 +52,9 @@ export class PriceRepository {
 				dto.weight === undefined
 					? (current?.weight ?? null)
 					: dto.weight
+			const maxWeight = dto.maxWeight === undefined ? current?.maxWeight ?? null : dto.maxWeight
+			if (maxWeight !== null && maxWeight <= (weight ?? 0))
+				throw new BadRequestException('Maximum weight must exceed minimum weight')
 			const maxPrice =
 				dto.maxPrice === undefined
 					? (current?.maxPrice ?? null)
@@ -72,12 +76,15 @@ export class PriceRepository {
 					procedureId,
 					time,
 					weight,
+					maxWeight,
 					...(id ? { id: { not: id } } : {}),
 				},
 				select: { id: true, isDeleted: true },
 			})
 			if (duplicate) throw new ConflictException(duplicate.isDeleted ? 'HIDDEN_DUPLICATE' : 'DUPLICATE')
-			const data = { ...dto, weight, maxPrice }
+			const priceFrom = maxPrice !== null || (dto.priceFrom ??
+				(dto.maxPrice === null && current?.maxPrice != null ? false : current?.priceFrom ?? false))
+			const data = { ...dto, weight, maxWeight, maxPrice, priceFrom }
 			return id
 				? checked(dto.expectedUpdatedAt, tx.price.update({ ...editFields(id, data), include }))
 				: tx.price.create({ data: createFields(data), include })
