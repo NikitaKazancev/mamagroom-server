@@ -71,6 +71,18 @@ describe('Constant API', () => {
 			await http().post(url).set('Authorization', admin).send(data).expect(400)
 		}
 	})
+	it('publishes both languages of a new studio label and rejects it outside the studio', async () => {
+		const label = { type: 'studio', name: 'booking-note' }
+		const data = { ...label, value: 'Запись', valueEn: 'Book' }
+		await http().post(url).set('Authorization', admin).send(label).expect(400)
+		await http().post(url).set('Authorization', admin).send({ ...data, type: 'home-page' }).expect(400)
+		const created = await http().post(url).set('Authorization', admin).send(data).expect(201)
+		for (const [language, value] of [['ru', data.value], ['en', data.valueEn]]) {
+			const { body } = await http().get(url).query({ ...label, language }).expect(200)
+			expect(body).toEqual([expect.objectContaining({ ...label, value })])
+		}
+		await http().delete(url).set('Authorization', admin).query({ ...label, expectedUpdatedAt: created.body.updatedAt }).expect(200)
+	})
 	it('checks review scores, fractions and whole counts', async () => {
 		for (const [name, value] of [
 			['rating', '5.1'],
