@@ -84,10 +84,7 @@ describe('Permissions', () => {
 								? 'deleteMarkedForDeletion'
 								: resources[path] + method[0] + method.slice(1).toLowerCase()
 					expect(Reflect.getMetadata('roles', fn)).toEqual([expected])
-					expect(Reflect.getMetadata(GUARDS_METADATA, fn)).toEqual([
-						JwtAuthGuard,
-						RoleGuard,
-					])
+					expect(Reflect.getMetadata(GUARDS_METADATA, fn)).toEqual([JwtAuthGuard, RoleGuard])
 					covered.add(expected)
 				}
 			}
@@ -146,11 +143,7 @@ describe('Permissions', () => {
 		const reader = await create(['userGet'])
 		await http().get(users).set('Authorization', reader.token).expect(200)
 		await http().post(users).set('Authorization', reader.token).send(account()).expect(403)
-		await http()
-			.put(reader.url)
-			.set('Authorization', admin)
-			.send({ name: 'Reader' })
-			.expect(200)
+		await http().put(reader.url).set('Authorization', admin).send({ name: 'Reader' }).expect(200)
 		await http().get(reader.url).set('Authorization', reader.token).expect(200)
 		await http().put(reader.url).set('Authorization', admin).send({ roles: [] }).expect(200)
 		await http().get(users).set('Authorization', reader.token).expect(401)
@@ -158,11 +151,7 @@ describe('Permissions', () => {
 		await http().get(users).set('Authorization', token).expect(403)
 		await http().delete(reader.url).set('Authorization', admin).expect(200)
 		await http().get('/api/auth/me').set('Authorization', token).expect(401)
-		await http()
-			.put(reader.url)
-			.set('Authorization', admin)
-			.send({ isDeleted: false })
-			.expect(200)
+		await http().put(reader.url).set('Authorization', admin).send({ isDeleted: false }).expect(200)
 		await login(reader.credentials)
 	})
 	it('limits delegation to the permissions of the editor and separates deletion', async () => {
@@ -194,6 +183,32 @@ describe('Permissions', () => {
 			.set('Authorization', editor.token)
 			.send({ name: 'Test', type: 'smallDog', language: 'ru', isDeleted: true })
 			.expect(400)
+	})
+	it('rejects stale user edits and stale deletion without changing another edit', async () => {
+		const reader = await create(['userGet'])
+		const expectedUpdatedAt = reader.body.updatedAt
+		await http().put(reader.url).set('Authorization', admin).send({ expectedUpdatedAt }).expect(400)
+		await http()
+			.put(reader.url)
+			.set('Authorization', admin)
+			.send({ name: 'New name', expectedUpdatedAt })
+			.expect(200)
+		await http()
+			.put(reader.url)
+			.set('Authorization', admin)
+			.send({ roles: [], expectedUpdatedAt })
+			.expect(409)
+		await http()
+			.delete(reader.url)
+			.query({ expectedUpdatedAt })
+			.set('Authorization', admin)
+			.expect(409)
+		const res = await http().get(reader.url).set('Authorization', reader.token).expect(200)
+		expect(res.body).toMatchObject({
+			name: 'New name',
+			roles: ['userGet'],
+			isDeleted: false,
+		})
 	})
 	it('rejects invalid changes', async () => {
 		for (const data of [

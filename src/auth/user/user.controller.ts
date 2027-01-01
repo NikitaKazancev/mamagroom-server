@@ -1,18 +1,9 @@
 import { CurrentUser } from '../decorators/current-user.decorator'
-import {
-	Body,
-	Controller,
-	Delete,
-	Get,
-	Param,
-	Post,
-	Put,
-	Query,
-} from '@nestjs/common'
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common'
 import { Role } from '@prisma/client'
 import { OptionalParseBoolPipe } from 'src/pipes/optional-parse-bool.pipe'
 import { Auth } from '../decorators/auth.decorator'
-import { UserDto, UpdateUserDto } from './user.dto'
+import { UserDto, UpdateUserDto, UserVersion } from './user.dto'
 import { UserService } from './user.service'
 
 @Controller('users')
@@ -21,9 +12,7 @@ export class UserController {
 
 	@Get()
 	@Auth(Role.userGet)
-	async findMany(
-		@Query('isDeleted', OptionalParseBoolPipe) isDeleted?: boolean
-	) {
+	async findMany(@Query('isDeleted', OptionalParseBoolPipe) isDeleted?: boolean) {
 		return await this.service.findMany({ isDeleted })
 	}
 
@@ -51,7 +40,11 @@ export class UserController {
 
 	@Delete(':id')
 	@Auth(Role.userDelete)
-	async delete(@Param('id') id: string, @CurrentUser('roles') roles: Role[]) {
-		return await this.service.delete(id, roles)
+	async delete(
+		@Param('id') id: string,
+		@CurrentUser('roles') roles: Role[],
+		@Query() query: UserVersion
+	) {
+		return await this.service.delete(id, roles, query.expectedUpdatedAt)
 	}
 }

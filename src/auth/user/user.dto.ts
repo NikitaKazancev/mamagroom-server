@@ -3,6 +3,7 @@ import {
 	ArrayUnique,
 	IsArray,
 	IsEmail,
+	IsISO8601,
 	MinLength,
 	IsEnum,
 	IsOptional,
@@ -38,7 +39,15 @@ export class UserDto extends UserFields {
 	@MaxLength(256)
 	declare password: string
 }
+export class UserVersion {
+	@ValidateIf((_, v) => v !== undefined)
+	@IsISO8601({ strict: true })
+	expectedUpdatedAt?: string
+}
 export class UpdateUserDto extends UserFields {
+	@ValidateIf((_, v) => v !== undefined)
+	@IsISO8601({ strict: true })
+	expectedUpdatedAt?: string
 	@ValidateIf((_, value) => value !== undefined)
 	@NormalizeEmail()
 	@IsEmail()
