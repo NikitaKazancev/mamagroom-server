@@ -83,7 +83,7 @@
 	"overrides": {
 		"effect": "3.22.6",
 		"mysql2": "3.27.0",
-		"glob": "14.0.9",
+		"glob": "15.0.21",
 		"minimatch": "11.0.31"
 	}
 }
