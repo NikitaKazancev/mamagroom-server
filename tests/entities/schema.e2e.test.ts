@@ -29,22 +29,16 @@ describe('PostgreSQL integrity', () => {
 		const where = { name: { startsWith: prefix } }
 		await db.breed.deleteMany({ where })
 		await db.procedure.deleteMany({ where })
-		await db.master.deleteMany({ where })
-		await db.headerNavbarLink.deleteMany({ where })
-		await db.review.deleteMany({ where })
 		await db.user.deleteMany({ where: { email: { startsWith: prefix } } })
 		await app.close()
 	})
-	it('scopes names by language but identifies people by id', async () => {
+	it('scopes procedure names by language', async () => {
 		const data = { name: name('shared') }
 		await db.procedure.create({ data })
 		await db.procedure.create({ data: { ...data, language: 'en' } })
 		await expect(db.procedure.create({ data })).rejects.toMatchObject(
 			unique
 		)
-		const a = await db.master.create({ data })
-		const b = await db.master.create({ data })
-		expect(a.id).not.toBe(b.id)
 	})
 	it('enforces price dimensions including null weight on direct writes', async () => {
 		const data = { name: name('price') }
@@ -74,40 +68,13 @@ describe('PostgreSQL integrity', () => {
 			).rejects.toThrow(rule)
 		}
 	})
-	it('checks root menu positions at commit and allows swapping siblings', async () => {
-		const create = (key: string, order: number) =>
-			db.headerNavbarLink.create({ data: { name: name(key), order } })
-		const a = await create('a', 10000)
-		const b = await create('b', 10001)
-		await db.$transaction([
-			db.headerNavbarLink.update({
-				where: { id: a.id },
-				data: { order: b.order },
-			}),
-			db.headerNavbarLink.update({
-				where: { id: b.id },
-				data: { order: a.order },
-			}),
-		])
-		await expect(create('collision', a.order)).rejects.toMatchObject(unique)
-	})
-	it('rejects invalid language, blank names and out-of-range ratings', async () => {
+	it('rejects invalid language and blank names', async () => {
 		await expect(
 			db.procedure.create({ data: { name: prefix, language: 'de' } })
 		).rejects.toThrow('procedures_language')
 		await expect(
 			db.procedure.create({ data: { name: '  ' } })
 		).rejects.toThrow('procedures_text')
-		await expect(
-			db.review.create({
-				data: {
-					name: prefix,
-					rating: 6,
-					date: new Date(),
-					description: 'text',
-				},
-			})
-		).rejects.toThrow('reviews_rating')
 	})
 	it('defaults to no privileges, restricts fullAccess and owns its sessions', async () => {
 		const data = { email: prefix + '@example.test', password: 'unused' }
@@ -173,28 +140,5 @@ describe('PostgreSQL integrity', () => {
 			).toBe(path === 'procedures' ? 0 : 1)
 		}
 	)
-	it('purges unmarked sublinks without deleting siblings of their parent', async () => {
-		const path = '/api/delete-marked-for-deletion'
-		const { body } = await http().get(path).set('Authorization', admin).expect(200)
-		const root = await db.headerNavbarLink.create({
-			data: { name: name('root'), order: 10200, isDeleted: true },
-		})
-		const child = await db.headerNavbarLink.create({
-			data: { name: name('child'), parentLinkId: root.id, order: 0 },
-		})
-		const other = await db.headerNavbarLink.create({
-			data: { name: name('other'), order: 10201 },
-		})
-		await http().delete(path).set('Authorization', admin).set('x-purge-revision', body.revision).expect(409)
-		const report = await purge(app, admin)
-		expect(report.body.counts.dependentLinks).toBe(1)
-		expect(
-			await db.headerNavbarLink.count({
-				where: { id: { in: [root.id, child.id] } },
-			})
-		).toBe(0)
-		expect(
-			await db.headerNavbarLink.count({ where: { id: other.id } })
-		).toBe(1)
-	})
+ it('retires legacy tables without touching the catalog',async()=>{const result=await db.$queryRawUnsafe("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename IN ('header_navbar_links','main_slider','masters','reviews','vacancies','values')");expect(result).toEqual([])})
 })

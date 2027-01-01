@@ -62,14 +62,8 @@ describe('Permissions', () => {
 			users: 'user',
 			breeds: 'breed',
 			constants: 'constant',
-			'header-navbar-links': 'headerNavbarLink',
-			'main-slider': 'mainSlider',
-			masters: 'master',
 			prices: 'price',
 			procedures: 'procedure',
-			vacancies: 'vacancy',
-			values: 'value',
-			reviews: 'review',
 		}
 		const covered = new Set<string>()
 		for (const mod of app.get(ModulesContainer).values()) {

@@ -12,14 +12,8 @@ import { getGoogleRecaptchaConfig } from './auth/recaptcha/google.recaptcha'
 import { UserModule } from './auth/user/user.module'
 import { BreedModule } from './entities/breed/breed.module'
 import { ConstantModule } from './entities/constant/constant.module'
-import { HeaderNavbarLinkModule } from './entities/header-navbar-link/header-navbar-link.module'
-import { MainSliderModule } from './entities/main-slider/main-slider.module'
-import { MasterModule } from './entities/master/master.module'
 import { PriceModule } from './entities/price/price.module'
 import { ProcedureModule } from './entities/procedure/procedure.module'
-import { ReviewModule } from './entities/review/review.module'
-import { VacancyModule } from './entities/vacancy/vacancy.module'
-import { ValueModule } from './entities/value/value.module'
 import { FileModule } from './file/file.module'
 
 @Module({
@@ -41,14 +35,8 @@ import { FileModule } from './file/file.module'
 		}),
 		BreedModule,
 		ConstantModule,
-		HeaderNavbarLinkModule,
-		MainSliderModule,
-		MasterModule,
 		PriceModule,
 		ProcedureModule,
-		VacancyModule,
-		ValueModule,
-		ReviewModule,
 		FileModule,
 		AuthModule,
 		UserModule,

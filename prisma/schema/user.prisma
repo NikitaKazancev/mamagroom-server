@@ -38,30 +38,12 @@ enum Role {
   constantPost
   constantPut
   constantDelete
-  headerNavbarLinkPost
-  headerNavbarLinkPut
-  headerNavbarLinkDelete
-  mainSliderPost
-  mainSliderPut
-  mainSliderDelete
-  masterPost
-  masterPut
-  masterDelete
   pricePost
   pricePut
   priceDelete
   procedurePost
   procedurePut
   procedureDelete
-  vacancyPost
-  vacancyPut
-  vacancyDelete
-  valuePost
-  valuePut
-  valueDelete
-  reviewPost
-  reviewPut
-  reviewDelete
   filePostPut
 
   @@map("roles")

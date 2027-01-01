@@ -49,10 +49,10 @@ export function visibleRecord<T extends { isDeleted: boolean }>(
 }
 
 // Each replica takes the same transaction-scoped PostgreSQL lock before
-// checking dimensions or allocating positions. Reads remain independent.
+// checking dimensions. Reads remain independent.
 export function serialWrite<T>(
 	db: PrismaService,
-	group: 'prices' | 'menu' | 'slider' | 'values',
+	group: 'prices',
 	write: (tx: Prisma.TransactionClient) => Promise<T>
 ) {
 	return db.$transaction(

@@ -6,7 +6,6 @@ import { STATIC_ROOT } from './utils/file.constants'
 
 // Read-only. Never process page backgrounds, hidden temp files or paths from the database.
 export async function inventory(db: PrismaService, root = STATIC_ROOT) {
-	const select = { imageName: true }
 	const works = await db.breed.findMany({
 		select: { beforeImage: true, afterImage: true },
 	})
@@ -14,9 +13,6 @@ export async function inventory(db: PrismaService, root = STATIC_ROOT) {
 		breeds: works.flatMap(row =>
 			[row.beforeImage, row.afterImage].map(imageName => ({ imageName }))
 		),
-		masters: await db.master.findMany({ select }),
-		values: await db.value.findMany({ select }),
-		'main-slider': await db.mainSlider.findMany({ select }),
 	}
 	const candidates: string[] = []
 	for (const [folder, rows] of Object.entries(groups)) {
