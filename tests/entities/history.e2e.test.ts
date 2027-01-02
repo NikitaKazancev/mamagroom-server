@@ -105,14 +105,23 @@ describe('Change history', () => {
 		await db.changeHistory.createMany({ data: Array.from({ length: 26 }, () => ({ ...data, happenedAt: new Date('2020-06-05T22:00:00Z') })) })
 		const filters = { objectId: data.objectId, from: '2020-06-06', to: '2020-06-06' }
 		const { body: page } = await list(filters)
+		const [physical] = await db.$queryRaw<{ stamp: bigint }[]>`
+			SELECT extract(epoch FROM happened_at)::bigint AS stamp FROM change_history WHERE object_id = ${data.objectId} LIMIT 1`
+		expect(Number(physical.stamp) * 1000).toBe(Date.parse('2020-06-05T22:00:00Z'))
 		expect(page.items).toHaveLength(25)
+		expect(page.items[0].happenedAt).toBe('2020-06-05T22:00:00.000Z')
 		expect((await list({ ...filters, cursor: page.next })).body.items).toHaveLength(1)
 		const { body: preview } = await http().get(cleanup).set('Authorization', admin).expect(200)
 		expect(preview.count).toBe(26)
+		const [clock] = await db.$queryRaw<{ boundary: string }[]>`
+			SELECT to_char((now() AT TIME ZONE 'UTC') - interval '1 year', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS boundary`
+		expect(Math.abs(Date.parse(preview.before) - Date.parse(clock.boundary))).toBeLessThan(5000)
+		const recent = await db.changeHistory.create({ data: { ...data, happenedAt: new Date(Date.parse(preview.before) + 1) } })
 		const execute = (args: object) => http().delete(cleanup).set('Authorization', admin).send(args)
 		await execute({ ...preview, before: new Date().toISOString() }).expect(400)
 		await execute({ ...preview, count: 25 }).expect(409)
 		await execute(preview).expect(200, { count: 26 })
+		expect(await db.changeHistory.count({ where: { id: recent.id } })).toBe(1)
 		expect((await list(filters)).body.items).toHaveLength(0)
 		expect((await list({ entity: 'retention' })).body.items[0]).toMatchObject({
 			actor: 'admin@example.test', changes: { deleted: 26, before: preview.before },

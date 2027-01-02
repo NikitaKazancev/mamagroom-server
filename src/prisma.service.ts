@@ -14,6 +14,9 @@ function adapter(connectionString: string | undefined) {
 	}
 	return new PrismaPg({
 		connectionString,
+		// adapter-pg serializes Date in UTC without an offset. Keep timestamptz reads,
+		// date filters and the retention boundary in that same zone on every connection.
+		options: '-c timezone=UTC',
 		connectionTimeoutMillis: 5000,
 		ssl: caFile ? {
 			rejectUnauthorized: true,

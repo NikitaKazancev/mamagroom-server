@@ -25,10 +25,10 @@ function day(value: string) {
 }
 
 async function cutoff(db: Prisma.TransactionClient) {
-	const [row] = await db.$queryRaw<{ boundary: Date }[]>`
-		SELECT date_trunc('milliseconds', (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') - interval '1 year')
-			AT TIME ZONE 'UTC' AS boundary`
-	return row.boundary
+	// Use epoch milliseconds so the driver cannot interpret a local wall clock as UTC.
+	const [row] = await db.$queryRaw<{ ms: bigint }[]>`
+		SELECT floor(extract(epoch FROM ((CURRENT_TIMESTAMP AT TIME ZONE 'UTC') - interval '1 year')) * 1000)::bigint AS ms`
+	return new Date(Number(row.ms))
 }
 
 @Injectable()
