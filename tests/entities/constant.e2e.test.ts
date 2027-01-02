@@ -71,22 +71,33 @@ describe('Constant API', () => {
 			await http().post(url).set('Authorization', admin).send(data).expect(400)
 		}
 	})
-	it('publishes both languages of a new studio label and rejects it outside the studio', async () => {
+	it('logs a studio override as an edit and preserves prior values across a reset', async () => {
 		const label = { type: 'studio', name: 'booking-note' }
 		const data = { ...label, value: 'Запись', valueEn: 'Book' }
 		await http().post(url).set('Authorization', admin).send(label).expect(400)
 		await http().post(url).set('Authorization', admin).send({ ...data, type: 'home-page' }).expect(400)
 		const created = await http().post(url).set('Authorization', admin).send(data).expect(201)
 		const where = { entity: 'constant', objectId: 'studio/booking-note' }
-		expect(await db.changeHistory.findFirst({ where, orderBy: { id: 'desc' } })).toMatchObject({
-			actorId: expect.any(String), changes: { value: { after: 'Запись' }, value_en: { after: 'Book' } },
+		const changes = await db.changeHistory.findFirstOrThrow({ where, orderBy: { id: 'desc' } })
+		expect(changes).toMatchObject({
+			action: 'update', actorId: expect.any(String),
+			changes: { value: { before: expect.any(String), after: 'Запись' }, value_en: { before: expect.any(String), after: 'Book' } },
 		})
 		for (const [language, value] of [['ru', data.value], ['en', data.valueEn]]) {
 			const { body } = await http().get(url).query({ ...label, language }).expect(200)
 			expect(body).toEqual([expect.objectContaining({ ...label, value })])
 		}
 		await http().delete(url).set('Authorization', admin).query({ ...label, expectedUpdatedAt: created.body.updatedAt }).expect(200)
-		expect(await db.changeHistory.findMany({ where })).toMatchObject([{ action: 'delete', changes: {} }])
+		expect(await db.changeHistory.findMany({ where, orderBy: { id: 'desc' }, take: 2 })).toMatchObject([
+			{ action: 'delete', changes: { value: { before: 'Запись', after: expect.any(String) } } },
+			changes,
+		])
+		const saved = await http().post(url).set('Authorization', admin)
+			.send({ ...data, valueEn: 'Choose a service and time in the booking form or message us on Telegram.' }).expect(201)
+		const again = await db.changeHistory.findFirstOrThrow({ where, orderBy: { id: 'desc' } })
+		expect(again.action).toBe('update')
+		expect(again.changes).not.toHaveProperty('value_en')
+		await http().delete(url).set('Authorization', admin).query({ ...label, expectedUpdatedAt: saved.body.updatedAt }).expect(200)
 	})
 	it('checks review scores, fractions and whole counts', async () => {
 		for (const [name, value] of [

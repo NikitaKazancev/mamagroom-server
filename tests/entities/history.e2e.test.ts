@@ -36,7 +36,7 @@ describe('Change history', () => {
 		await list({ entity: 'session' }).expect(400)
 	})
 
-	it('attributes concurrent edits, skips no-ops, retains only aggregate purge totals', async () => {
+	it('attributes concurrent edits, skips no-ops and retains history alongside purge totals', async () => {
 		const data = { name: randomUUID(), nameEn: randomUUID(), type: 'smallDog' }
 		const [breed, procedure] = await Promise.all([
 			http().post('/api/breeds').set('Authorization', manager).send(data).expect(201),
@@ -64,6 +64,9 @@ describe('Change history', () => {
 		await http().delete(url).set('Authorization', admin).expect(200)
 		await http().delete('/api/procedures/' + procedure.body.id).set('Authorization', admin).expect(200)
 		const prior = await db.changeHistory.count({ where: { entity: 'purge' } })
+		const ids = [objectId, price.id, procedure.body.id]
+		const related = () => db.changeHistory.findMany({ where: { objectId: { in: ids } }, orderBy: { id: 'asc' } })
+		const original = await related()
 		const { body } = await purge(app, admin)
 		expect(await db.changeHistory.count({ where: { entity: 'purge' } })).toBe(prior + 1)
 		const totals = (await list({ entity: 'purge' })).body.items[0]
@@ -71,8 +74,10 @@ describe('Change history', () => {
 		expect(totals.changes).toMatchObject({ price: body.counts.price + body.counts.dependentPrices, breed: body.counts.breed })
 		expect(Object.values(totals.changes)).not.toContain(0)
 		expect(JSON.stringify(totals)).not.toContain(data.name)
-		for (const id of [objectId, price.id, procedure.body.id])
-			expect((await list({ objectId: id })).body.items).toEqual([])
+		expect(await db.price.findUnique({ where: { id: price.id } })).toBeNull()
+		expect(await related()).toEqual(original)
+		for (const id of ids)
+			expect((await list({ objectId: id })).body.items[0].objectId).toBe(id)
 	})
 
 	it('attributes self-registration and rolls back history with failed transactions', async () => {
@@ -86,6 +91,32 @@ describe('Change history', () => {
 		expect((await list({ objectId: id })).body.items)
 			.toMatchObject([{ actorId: id, actor: 'Регистрация · ' + email, action: 'create' }])
 		await db.user.delete({ where: { id } })
+		expect((await list({ objectId: id })).body.items).toMatchObject([{ action: 'create', actorId: id }])
+	})
+
+	it('uses the original row on the first edit and after all object events expire', async () => {
+		const data = { name: randomUUID(), nameEn: randomUUID(), type: 'smallDog' as const }
+		const { id } = await db.breed.create({ data })
+		const where = { entity: 'breed', objectId: id }
+		const edit = async (before: string, after: string) => {
+			await http().put('/api/breeds/' + id).set('Authorization', admin)
+				.send({ ...data, name: after }).expect(200)
+			const { body } = await list(where).expect(200)
+			expect(body.items).toMatchObject([{
+				action: 'update', actor: 'admin@example.test', changes: { name: { before, after } },
+			}])
+		}
+		// A pre-journal object has no events. Then expire its first real edit via the public API.
+		await db.changeHistory.deleteMany({ where })
+		const renamed = randomUUID()
+		await edit(data.name, renamed)
+		await db.changeHistory.updateMany({ where, data: { happenedAt: new Date('2020-06-05T22:00:00Z') } })
+		const { body: preview } = await http().get(cleanup).set('Authorization', admin).expect(200)
+		expect(preview.count).toBe(1)
+		await http().delete(cleanup).set('Authorization', admin).send(preview).expect(200)
+		expect((await list(where)).body.items).toEqual([])
+		await edit(renamed, randomUUID())
+		await db.breed.delete({ where: { id } })
 	})
 
 	it('never returns password material or session changes', async () => {
