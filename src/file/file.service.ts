@@ -109,7 +109,7 @@ export class FileService {
 		file: Express.Multer.File,
 		beforePublish?: (path: string) => Promise<void>
 	) {
-		const bytes = await encodeImage(file)
+		const bytes = await encodeImage(file, folder === 'breeds')
 		const dir = join(this.root, folder)
 		const temp = join(dir, '.' + randomUUID() + '.tmp')
 		try {

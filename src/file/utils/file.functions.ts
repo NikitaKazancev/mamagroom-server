@@ -19,7 +19,7 @@ export function imageUrl(folder: ImageFolder, stored?: string | null) {
 	return prefix + name
 }
 
-export async function encodeImage(file: Express.Multer.File) {
+export async function encodeImage(file: Express.Multer.File, square = false) {
 	const bytes = file?.buffer
 	if (!bytes?.length) throw new BadRequestException('Image required')
 	const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
@@ -37,6 +37,7 @@ export async function encodeImage(file: Express.Multer.File) {
 			failOn: 'warning',
 		})
 		const info = await input.metadata()
+		if (square && info.width !== info.height) throw new BadRequestException('Square image required')
 		if (!['jpeg', 'png', 'webp'].includes(info.format) || (info.pages ?? 1) > 1)
 			throw new Error('Unsupported image')
 		return await input
@@ -49,7 +50,8 @@ export async function encodeImage(file: Express.Multer.File) {
 			})
 			.webp({ quality: 85 })
 			.toBuffer()
-	} catch {
+	} catch (error) {
+		if (error instanceof BadRequestException) throw error
 		throw new BadRequestException(
 			'Expected a valid still image up to 24 megapixels'
 		)

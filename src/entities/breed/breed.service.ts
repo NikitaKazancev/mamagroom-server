@@ -46,15 +46,12 @@ export class BreedService {
 			after?: Express.Multer.File[]
 		} = {}
 	) {
-		const { expectedUpdatedAt, workTitle, workText, workTitleEn, workTextEn } = dto
-		const save = (beforeImage: string, afterImage: string) =>
+		const { expectedUpdatedAt, workText, workTextEn } = dto
+		const save = (beforeImage?: string, afterImage?: string) =>
 			this.repository
 				.saveWork(id, expectedUpdatedAt, {
-					beforeImage,
-					afterImage,
-					workTitle,
+					...(beforeImage && afterImage ? { beforeImage, afterImage } : {}),
 					workText,
-					workTitleEn,
 					workTextEn,
 				})
 				.then(present)
@@ -62,19 +59,12 @@ export class BreedService {
 			after = images.after?.[0]
 		if (before && after) return this.files.withPair(before, after, save)
 		if (before || after) throw new BadRequestException('Both photos required')
-		const row = await this.repository.findById(id)
-		if (!row?.beforeImage || !row.afterImage)
-			throw new BadRequestException('Both photos required')
-		return save(row.beforeImage, row.afterImage)
+		return save()
 	}
 	clear(id: string, version: string) {
 		return this.repository.saveWork(id, version, {
 			beforeImage: null,
 			afterImage: null,
-			workTitle: null,
-			workText: null,
-			workTitleEn: null,
-			workTextEn: null,
 		})
 	}
 	delete(id: string) {

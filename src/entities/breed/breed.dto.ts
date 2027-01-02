@@ -1,6 +1,6 @@
 import { Versioned, Restore } from '../revision'
 import { TextField, RestoreOnly } from 'src/utils/dtos'
-import { IsEnum, MaxLength } from 'class-validator'
+import { IsEnum, MaxLength, IsOptional } from 'class-validator'
 import { BreedType } from '@prisma/client'
 
 export class BreedDto extends Versioned {
@@ -18,8 +18,9 @@ export class BreedDto extends Versioned {
 }
 
 export class WorkDto extends Restore {
-	@TextField() @MaxLength(120) declare workTitleEn: string
+	// Accept legacy titles during the rolling update. They are no longer stored.
+	@IsOptional() @TextField() @MaxLength(120) declare workTitleEn?: string
 	@TextField() @MaxLength(1200) declare workTextEn: string
-	@TextField() @MaxLength(120) declare workTitle: string
+	@IsOptional() @TextField() @MaxLength(120) declare workTitle?: string
 	@TextField() @MaxLength(1200) declare workText: string
 }
