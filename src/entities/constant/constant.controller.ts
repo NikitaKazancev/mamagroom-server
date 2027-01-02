@@ -10,6 +10,10 @@ import { ConstantService } from './constant.service'
 @Controller('constants')
 export class ConstantController {
 	constructor(private readonly service: ConstantService) {}
+	@Get('studio')
+	studio() {
+		return this.service.studio()
+	}
 	@Get()
 	findMany(@Query() filter: ConstantFilterDto) {
 		return this.service.findMany(filter)

@@ -7,6 +7,21 @@ import { ConstantDimensionsDto, ConstantDto, ConstantFilterDto } from './constan
 export class ConstantRepository {
 	constructor(private readonly db: PrismaService) {}
 
+	// One snapshot for both languages, reset previews and optimistic locking.
+	studio() {
+		return this.db.$queryRaw<{
+			name: string; value: string; valueEn: string; updatedAt: Date | null
+			defaultValue: string; defaultValueEn: string
+		}[]>`
+			SELECT d.name, COALESCE(c.value, d.value) AS value,
+				COALESCE(c.value_en, d.value_en) AS "valueEn", c.updated_at AS "updatedAt",
+				d.value AS "defaultValue", d.value_en AS "defaultValueEn"
+			FROM studio_text_defaults d
+			LEFT JOIN catalog_constants c ON c.type = 'studio' AND c.name = d.name
+			ORDER BY d.name
+		`
+	}
+
 	async findMany({ language, ...where }: ConstantFilterDto) {
 		const rows = await this.db.constant.findMany({
 			where,

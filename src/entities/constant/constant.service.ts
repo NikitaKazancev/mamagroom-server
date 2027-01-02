@@ -39,6 +39,9 @@ function validateConstant(data: ConstantDto) {
 @Injectable()
 export class ConstantService {
 	constructor(private readonly repository: ConstantRepository) {}
+	studio() {
+		return this.repository.studio()
+	}
 	findMany(filter: ConstantFilterDto) {
 		validateKey(filter)
 		return this.repository.findMany(filter)

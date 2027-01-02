@@ -1,3 +1,11 @@
+model StudioTextDefault {
+  name    String @id
+  value   String
+  valueEn String @map("value_en")
+
+  @@map("studio_text_defaults")
+}
+
 model Constant {
   type    String  @default("")
   name    String

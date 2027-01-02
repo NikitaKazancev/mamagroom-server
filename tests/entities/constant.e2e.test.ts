@@ -5,6 +5,7 @@ import { Role } from '@prisma/client'
 import { randomUUID } from 'node:crypto'
 import { hash } from 'argon2'
 import request from 'supertest'
+import { constantNames } from '../../src/entities/constant/utils/constant.types'
 import { loginAdmin } from '../login-admin'
 import { PrismaService } from '../../src/prisma.service'
 import { configureApp } from '../../src/configure-app'
@@ -72,11 +73,18 @@ describe('Constant API', () => {
 		}
 	})
 	it('logs a studio override as an edit and preserves prior values across a reset', async () => {
+		const studio = async () => (await http().get(url + '/studio').expect(200)).body
+		const defaults = await studio()
+		expect(defaults.map((r: { name: string }) => r.name).sort()).toEqual([...constantNames.studio].sort())
 		const label = { type: 'studio', name: 'booking-note' }
+		const current = async () => (await studio()).find((r: { name: string }) => r.name === label.name)
+		const original = await current()
+		expect(original).toMatchObject({ updatedAt: null, value: original.defaultValue, valueEn: original.defaultValueEn })
 		const data = { ...label, value: 'Запись', valueEn: 'Book' }
 		await http().post(url).set('Authorization', admin).send(label).expect(400)
 		await http().post(url).set('Authorization', admin).send({ ...data, type: 'home-page' }).expect(400)
 		const created = await http().post(url).set('Authorization', admin).send(data).expect(201)
+		expect(await current()).toEqual({ ...original, value: data.value, valueEn: data.valueEn, updatedAt: created.body.updatedAt })
 		const where = { entity: 'constant', objectId: 'studio/booking-note' }
 		const changes = await db.changeHistory.findFirstOrThrow({ where, orderBy: { id: 'desc' } })
 		expect(changes).toMatchObject({
@@ -88,6 +96,7 @@ describe('Constant API', () => {
 			expect(body).toEqual([expect.objectContaining({ ...label, value })])
 		}
 		await http().delete(url).set('Authorization', admin).query({ ...label, expectedUpdatedAt: created.body.updatedAt }).expect(200)
+		expect(await current()).toEqual(original)
 		expect(await db.changeHistory.findMany({ where, orderBy: { id: 'desc' }, take: 2 })).toMatchObject([
 			{ action: 'delete', changes: { value: { before: 'Запись', after: expect.any(String) } } },
 			changes,
