@@ -63,6 +63,7 @@ describe('PostgreSQL integrity', () => {
 			[{ weight: -1 }, 'price_weight'],
 			[{ weight: 5, maxWeight: 5 }, 'price_weight_range'],
 			[{ billingMinutes: 0 }, 'price_billing'],
+			[{ bookingUrl: 'https://dkd.su/123/s/456' }, 'price_booking_url'],
 			[{ time: 0 }, 'price_time'],
 		] as const) {
 			await expect(

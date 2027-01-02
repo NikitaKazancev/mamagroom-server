@@ -176,6 +176,23 @@ describe('Public catalog and editing', () => {
 		}).expect(200)
 		expect(saved.body).toMatchObject({ weight: null, maxWeight: 6, billingMinutes: null, priceFrom: false })
 	})
+	it('stores one booking link per tariff, preserves omitted links and accepts explicit removal', async () => {
+		const data = price(117)
+		const bookingUrl = 'https://dkd.su/544725/s/8767722'
+		const { body } = await post('prices', { ...data, bookingUrl }).expect(201)
+		const path = 'prices/' + body.id
+		expect(body.bookingUrl).toBe(bookingUrl)
+		await http().put('/api/' + path).send({ ...data, bookingUrl: null }).expect(401)
+		await put(path, { ...data, bookingUrl: 'javascript:alert(1)' }).expect(400)
+		expect((await put(path, data).expect(200)).body.bookingUrl).toBe(bookingUrl)
+		const changed = 'https://dkd.su/544725/s/17155521'
+		await put(path, { ...data, bookingUrl: changed }).expect(200)
+		for (const language of ['ru', 'en'])
+			expect((await get(path + '?language=' + language)).body.bookingUrl).toBe(changed)
+		await put(path, { ...data, bookingUrl: null }).expect(200)
+		expect((await db.price.findUniqueOrThrow({ where: { id: body.id } })).bookingUrl).toBeNull()
+		await db.price.delete({ where: { id: body.id } })
+	})
 	it('checks price bounds and relations on create and update', async () => {
 		const p = price(50)
 		for (const fields of [
@@ -189,6 +206,11 @@ describe('Public catalog and editing', () => {
 			{ weight: 6, maxWeight: 6 },
 			{ billingMinutes: 0 },
 			{ billingMinutes: 0.5 },
+			{ bookingUrl: 'https://dkd.su/544726/s/123' },
+			{ bookingUrl: 'https://dkd.su/544725/s/0' },
+			{ bookingUrl: 'https://dkd.su/544725/s/123?next=1' },
+			{ bookingUrl: 'https://dkd.su.example.com/544725/s/123' },
+			{ bookingUrl: 123 },
 			{ maxPrice: 10 },
 			{ price: true },
 			{ price: '' },

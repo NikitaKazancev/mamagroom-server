@@ -11,6 +11,7 @@ model Price {
   price          Int
   priceFrom      Boolean @default(false) @map("price_from")
   billingMinutes Int?    @map("billing_minutes")
+  bookingUrl     String? @map("booking_url")
   maxPrice       Int?
   description    String?
   descriptionEn  String? @map("description_en")

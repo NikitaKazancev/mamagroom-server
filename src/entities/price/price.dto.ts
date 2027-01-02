@@ -9,6 +9,7 @@ import {
 	Min,
 	Max,
 	IsPositive,
+	Matches,
 } from 'class-validator'
 import { FindManyFilter, Numeric, TextField, RestoreOnly } from 'src/utils/dtos'
 
@@ -27,6 +28,8 @@ export class PriceDto extends Versioned {
 	@ValidateIf((_, value) => value !== undefined) @IsBoolean() priceFrom?: boolean
 	@IsOptional() @Numeric(true) @IsInt() @Min(1) @Max(2147483647)
 	billingMinutes?: number | null
+	@IsOptional() @TextField() @Matches(/^https:\/\/dkd\.su\/544725\/s\/[1-9]\d{0,18}$/)
+	bookingUrl?: string | null
 	@Numeric() @IsNumber() @IsPositive() declare time: number
 	@Numeric() @IsInt() @Min(0) @Max(2147483647) declare price: number
 	@IsOptional() @Numeric(true) @IsInt() @Min(0) @Max(2147483647) maxPrice?:
