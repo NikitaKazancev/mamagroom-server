@@ -21,6 +21,7 @@ export class MyExceptionFilter implements ExceptionFilter {
 
 		if (exception instanceof Prisma.PrismaClientKnownRequestError) {
 			if (exception.code === 'P2025') exception = new NotFoundException()
+			else if (exception.code === 'P2034') exception = new ConflictException('STALE_RECORD')
 			else if (['P2002', 'P2003'].includes(exception.code))
 				exception = new ConflictException()
 		}

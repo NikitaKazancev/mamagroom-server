@@ -1,16 +1,18 @@
 import { ConflictException, Injectable, BadRequestException } from '@nestjs/common'
-import { IsISO8601, ValidateIf } from 'class-validator'
+import { RevisionTime } from '../utils/dtos'
+import { serialWrite } from './catalog'
+import { ValidateIf } from 'class-validator'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma.service'
 
 export class Versioned {
 	@ValidateIf((_, v) => v !== undefined)
-	@IsISO8601({ strict: true })
+	@RevisionTime()
 	expectedUpdatedAt?: string
 }
 
 export class Restore {
-	@IsISO8601({ strict: true })
+	@RevisionTime()
 	declare expectedUpdatedAt: string
 }
 
@@ -41,6 +43,11 @@ export function editFields<T extends Versioned>(id: string, input: T, soft = tru
 	}
 }
 
+export function markFields(id: string, expectedUpdatedAt?: string) {
+	const { where, data } = editFields(id, { expectedUpdatedAt })
+	return { where, data: { ...data, isDeleted: true } }
+}
+
 @Injectable()
 export class CatalogRecovery {
 	constructor(private readonly db: PrismaService) {}
@@ -48,8 +55,9 @@ export class CatalogRecovery {
 	async restore(model: 'breed' | 'procedure' | 'price',
 		id: string, { expectedUpdatedAt }: Restore) {
 		const where = { id, updatedAt: new Date(expectedUpdatedAt), isDeleted: true }
-		const data = { isDeleted: false }
-		const result = await this.db.write(async tx => {
+		const updatedAt = new Date(Math.max(Date.now(), where.updatedAt.getTime() + 1))
+		const data = { isDeleted: false, updatedAt }
+		const result = await serialWrite(this.db, 'prices', async tx => {
 			switch (model) {
 				case 'price':
 					return tx.price.updateMany({ where: { ...where, breed: { isDeleted: false }, procedure: { isDeleted: false } }, data })

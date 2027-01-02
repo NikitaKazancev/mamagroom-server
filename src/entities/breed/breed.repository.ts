@@ -1,4 +1,4 @@
-import { checked, createFields, editFields } from '../revision'
+import { checked, createFields, editFields, markFields } from '../revision'
 import { serialWrite } from '../catalog'
 import { Injectable } from '@nestjs/common'
 import { Breed, BreedType } from '@prisma/client'
@@ -48,12 +48,9 @@ export class BreedRepository {
 			this.prisma.write(tx => tx.breed.update(editFields(id, { ...work, expectedUpdatedAt })))
 		)
 	}
-	markToDelete(id: string) {
-		return this.prisma.write(tx => tx.breed.update({
-			where: {
-				id,
-			},
-			data: { isDeleted: true },
-		}))
+	markToDelete(id: string, expectedUpdatedAt?: string) {
+		return serialWrite(this.prisma, 'prices', tx =>
+			checked(expectedUpdatedAt, tx.breed.update(markFields(id, expectedUpdatedAt)))
+		)
 	}
 }

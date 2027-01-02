@@ -58,7 +58,7 @@ export class BreedService {
 			this.repository.saveWork(id, expectedUpdatedAt, { ...photos, workText, workTextEn }).then(present)
 		)
 	}
-	delete(id: string) {
-		return this.repository.markToDelete(id).then(present)
+	delete(id: string, expectedUpdatedAt?: string) {
+		return this.repository.markToDelete(id, expectedUpdatedAt).then(present)
 	}
 }

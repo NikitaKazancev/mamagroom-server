@@ -54,6 +54,28 @@ describe('Public catalog and editing', () => {
 		await db.procedure.deleteMany({ where })
 		await app.close()
 	})
+	it('keeps authenticated catalog responses private, including session errors', async () => {
+		await get('breeds').set('Authorization', admin).expect(200).expect('Cache-Control', /no-store/)
+		await get('breeds').set('Authorization', 'Bearer expired').expect(401).expect('Cache-Control', /no-store/)
+	})
+	it.each(['prices', 'procedures', 'breeds'])('checks the displayed revision before hiding %s', async path => {
+		const fields = path === 'prices' ? price(77) : { name: prefix + path, nameEn: prefix + path, ...(path === 'breeds' ? { type: 'smallDog' } : {}) }
+		const first = (await post(path, fields).expect(201)).body
+		const url = path + '/' + first.id
+		const latest = (await put(url, { ...fields, expectedUpdatedAt: first.updatedAt }).expect(200)).body
+		await del(url).query({ expectedUpdatedAt: first.updatedAt }).expect(409).expect(({ body }) => {
+			expect(body.code).toBe('STALE_RECORD')
+		})
+		await del(url).query({ expectedUpdatedAt: '2026-W12' }).expect(400)
+		await get(url).expect(200)
+		const mark = () => del(url).query({ expectedUpdatedAt: latest.updatedAt })
+		const marked = (await mark().expect(200)).body
+		await mark().expect(409)
+		await put(url + '/restore', { expectedUpdatedAt: marked.updatedAt }).expect(200)
+		await mark().expect(409)
+		await get(url).expect(200)
+		if (path === 'prices') await db.price.delete({ where: { id: first.id } })
+	})
 	it('rejects stale drafts and restores only the persisted record', async () => {
 		const url = 'breeds/' + breedId
 		const old = (await get(url)).body.updatedAt

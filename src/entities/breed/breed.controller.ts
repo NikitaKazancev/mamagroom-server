@@ -1,6 +1,6 @@
 import { LocaleQuery } from 'src/utils/dtos'
 import { catalogId } from '../translations'
-import { CatalogRecovery, Restore } from '../revision'
+import { CatalogRecovery, Restore, Versioned } from '../revision'
 import { CatalogGuard, CanViewDeleted, visibleFilter, visibleRecord } from '../catalog'
 import { BreedFilter } from 'src/utils/dtos'
 import {
@@ -78,7 +78,7 @@ export class BreedController {
 
 	@Delete(':id')
 	@Auth(Role.breedDelete)
-	async delete(@Param('id') id: string) {
-		return this.service.delete(id)
+	delete(@Param('id') id: string, @Query() query: Versioned) {
+		return this.service.delete(id, query.expectedUpdatedAt)
 	}
 }

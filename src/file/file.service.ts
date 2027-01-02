@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { IMAGE_ROOT, type ImageFolder, type PagePath } from './utils/file.constants'
-import { encodeImage, imageUrl } from './utils/file.functions'
+import { encodeImage } from './utils/file.functions'
 import { PrismaService } from '../prisma.service'
 import { recordEvent } from '../history/history.service'
 
@@ -65,23 +65,6 @@ export class FileService {
 			})
 			return this.background(folder)
 		})
-	}
-
-	async withImage<T extends { imageName?: string | null }>(
-		folder: ImageFolder,
-		file: Express.Multer.File | undefined,
-		save: (filename?: string) => Promise<T>
-	) {
-		const filename = file ? randomUUID() + '.webp' : undefined
-		if (file && filename) await this.publish(folder, filename, file)
-		let record: T
-		try {
-			record = await save(filename)
-		} catch (error) {
-			if (filename) await this.discard(join(this.root, folder, filename))
-			throw error
-		}
-		return { ...record, imageName: imageUrl(folder, record.imageName) }
 	}
 
 	async withPair<T>(

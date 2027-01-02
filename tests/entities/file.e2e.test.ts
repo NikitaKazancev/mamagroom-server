@@ -10,6 +10,7 @@ import request from 'supertest'
 import { AppModule } from '../../src/app.module'
 import { configureApp } from '../../src/configure-app'
 import { IMAGE_ROOT, MAX_IMAGE_BYTES, PAGES } from '../../src/file/utils/file.constants'
+import { inventory } from '../../src/file/inventory'
 import { imageUrl } from '../../src/file/utils/file.functions'
 import { PrismaService } from '../../src/prisma.service'
 import { loginAdmin } from '../login-admin'
@@ -68,6 +69,10 @@ describe('Images', () => {
 				.toMatchObject({ actorId: expect.any(String), changes: { before_image: { after: expect.any(String) } } })
 			expect(body.beforeImage).toMatch(/^\/static\/breeds\/[a-f0-9-]+\.webp$/)
 			expect(body.beforeImage).not.toEqual(body.afterImage)
+			const file = body.beforeImage.replace('/static/', '')
+			expect((await inventory(db, join(root, 'offline'))).missing).toContain(file)
+			expect((await inventory(db, root)).missing).not.toContain(file)
+			expect((await inventory(db, root)).candidates).not.toContain(file)
 			expect(
 				(
 					await http()

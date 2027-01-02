@@ -27,7 +27,7 @@ export class PriceService {
 		return this.repository.save(data, id)
 	}
 
-	delete(id: string) {
-		return this.repository.markToDelete(id)
+	delete(id: string, expectedUpdatedAt?: string) {
+		return this.repository.markToDelete(id, expectedUpdatedAt)
 	}
 }

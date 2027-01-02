@@ -24,7 +24,7 @@ export class ProcedureService {
 		return this.repository.change(id, data)
 	}
 
-	delete(id: string) {
-		return this.repository.markToDelete(id)
+	delete(id: string, expectedUpdatedAt?: string) {
+		return this.repository.markToDelete(id, expectedUpdatedAt)
 	}
 }

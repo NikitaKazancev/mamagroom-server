@@ -1,4 +1,4 @@
-import { checked, createFields, editFields } from '../revision'
+import { checked, createFields, editFields, markFields } from '../revision'
 import {
 	Injectable,
 	BadRequestException,
@@ -45,7 +45,9 @@ export class PriceRepository {
 	save(dto: PriceDto, id?: string) {
 		return serialWrite(this.prisma, 'prices', async (tx) => {
 			const current = id
-				? await tx.price.findUniqueOrThrow({ where: { id } })
+				? await checked(dto.expectedUpdatedAt, tx.price.findUniqueOrThrow({
+					where: editFields(id, dto).where,
+				}))
 				: null
 			const { breedId, procedureId, time, price } = dto
 			const weight =
@@ -89,10 +91,9 @@ export class PriceRepository {
 		})
 	}
 
-	markToDelete(id: string) {
-		return this.prisma.write(tx => tx.price.update({
-			where: { id },
-			data: { isDeleted: true },
-		}))
+	markToDelete(id: string, expectedUpdatedAt?: string) {
+		return serialWrite(this.prisma, 'prices', tx =>
+			checked(expectedUpdatedAt, tx.price.update(markFields(id, expectedUpdatedAt)))
+		)
 	}
 }

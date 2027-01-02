@@ -1,4 +1,4 @@
-import { checked, createFields, editFields } from '../revision'
+import { checked, createFields, editFields, markFields } from '../revision'
 import { serialWrite } from '../catalog'
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from 'src/prisma.service'
@@ -34,12 +34,9 @@ export class ProcedureRepository {
 		)
 	}
 
-	markToDelete(id: string) {
-		return this.prisma.write(tx => tx.procedure.update({
-			where: {
-				id,
-			},
-			data: { isDeleted: true },
-		}))
+	markToDelete(id: string, expectedUpdatedAt?: string) {
+		return serialWrite(this.prisma, 'prices', tx =>
+			checked(expectedUpdatedAt, tx.procedure.update(markFields(id, expectedUpdatedAt)))
+		)
 	}
 }

@@ -3,7 +3,6 @@ import {
 	ArrayUnique,
 	IsArray,
 	IsEmail,
-	IsISO8601,
 	MinLength,
 	IsEnum,
 	IsOptional,
@@ -12,7 +11,7 @@ import {
 	ValidateIf,
 } from 'class-validator'
 import { NormalizeEmail } from '../auth.dto'
-import { RestoreOnly } from 'src/utils/dtos'
+import { RestoreOnly, RevisionTime } from 'src/utils/dtos'
 
 class UserFields {
 	@IsString()
@@ -41,12 +40,12 @@ export class UserDto extends UserFields {
 }
 export class UserVersion {
 	@ValidateIf((_, v) => v !== undefined)
-	@IsISO8601({ strict: true })
+	@RevisionTime()
 	expectedUpdatedAt?: string
 }
 export class UpdateUserDto extends UserFields {
 	@ValidateIf((_, v) => v !== undefined)
-	@IsISO8601({ strict: true })
+	@RevisionTime()
 	expectedUpdatedAt?: string
 	@ValidateIf((_, value) => value !== undefined)
 	@NormalizeEmail()

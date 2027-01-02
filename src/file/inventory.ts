@@ -9,35 +9,44 @@ export async function inventory(db: PrismaService, root = STATIC_ROOT) {
 	const works = await db.breed.findMany({
 		select: { beforeImage: true, afterImage: true },
 	})
-	const groups = {
-		breeds: works.flatMap(row =>
-			[row.beforeImage, row.afterImage].map(imageName => ({ imageName }))
-		),
-	}
+	const used = new Set(works.flatMap(row =>
+		[row.beforeImage, row.afterImage].filter((name): name is string => !!name).map(name => basename(name))
+	))
+	const missing = new Set(used)
 	const candidates: string[] = []
-	for (const [folder, rows] of Object.entries(groups)) {
-		const used = new Set(rows.map(row => basename(row.imageName || '')))
-		const dir = join(root, folder)
-		const files = await readdir(dir, { withFileTypes: true }).catch(
-			(err: NodeJS.ErrnoException) => {
-				if (err.code === 'ENOENT') return []
-				throw err
-			}
-		)
-		for (const file of files) {
-			if (!file.isFile() || !/^[0-9a-f-]{36}\.webp$/.test(file.name) || used.has(file.name))
-				continue
-			const age = Date.now() - (await stat(join(dir, file.name))).mtimeMs
-			if (age > 14 * 86400000) candidates.push(folder + '/' + file.name)
+	const dir = join(root, 'breeds')
+	const files = await readdir(dir, { withFileTypes: true }).catch((err: NodeJS.ErrnoException) => {
+		if (err.code === 'ENOENT') return []
+		throw err
+	})
+	for (const file of files) {
+		if (!file.isFile()) continue
+		const active = used.has(file.name)
+		if (!active && !/^[0-9a-f-]{36}\.webp$/.test(file.name)) continue
+		const info = await stat(join(dir, file.name)).catch((err: NodeJS.ErrnoException) => {
+			if (err.code !== 'ENOENT') throw err
+		})
+		if (!info || !info.isFile()) continue
+		if (active) {
+			if (info.size > 0) missing.delete(file.name)
+		} else if (Date.now() - info.mtimeMs > 14 * 86400000) {
+			candidates.push('breeds/' + file.name)
 		}
 	}
-	return candidates
+	return {
+		referenced: used.size,
+		missing: [...missing].map(name => 'breeds/' + name).sort(),
+		candidates: candidates.sort(),
+	}
 }
 
 if (require.main === module) {
 	const db = new PrismaService()
 	inventory(db)
-		.then(candidates => process.stdout.write(JSON.stringify({ candidates }) + '\n'))
+		.then(report => {
+			process.stdout.write(JSON.stringify(report) + '\n')
+			if (report.missing.length) process.exitCode = 2
+		})
 		.catch(() => {
 			process.exitCode = 1
 		})

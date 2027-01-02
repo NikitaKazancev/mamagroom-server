@@ -3,6 +3,7 @@ import { Transform } from 'class-transformer'
 import {
 	IsBoolean,
 	IsIn,
+	IsISO8601,
 	IsInt,
 	IsString,
 	Max,
@@ -12,6 +13,13 @@ import {
 	ValidateIf,
 } from 'class-validator'
 import { LANGUAGES_LIST, type Language } from './constants'
+
+// Use the full instant returned by Prisma, never an ISO week or a calendar day.
+export const RevisionTime = () =>
+	applyDecorators(
+		IsISO8601({ strict: true }),
+		Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/)
+	)
 
 export class DeletedFilter {
 	@ValidateIf((_, v) => v !== undefined)
