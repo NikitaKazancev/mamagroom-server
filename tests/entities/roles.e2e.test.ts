@@ -76,11 +76,12 @@ describe('Permissions', () => {
 					const fn = metatype.prototype[name]
 					const method = RequestMethod[Reflect.getMetadata(METHOD_METADATA, fn)]
 					if (!method) continue
-					if (method === 'GET' && path !== 'users' && path !== 'history') continue
+					const route = Reflect.getMetadata(PATH_METADATA, fn)
+					if (method === 'GET' && !['users', 'history'].includes(path) && route !== 'delete-marked-for-deletion') continue
 					const expected =
-						path === 'history' ? 'fullAccess' : path === 'files'
+						path === 'history' ? (route === 'cleanup' ? 'historyDelete' : 'historyGet') : path === 'files'
 							? 'filePostPut'
-							: Reflect.getMetadata(PATH_METADATA, fn) === 'delete-marked-for-deletion'
+							: route === 'delete-marked-for-deletion'
 								? 'deleteMarkedForDeletion'
 								: resources[path] + method[0] + method.slice(1).toLowerCase()
 					expect(Reflect.getMetadata('roles', fn)).toEqual([expected])
@@ -91,8 +92,51 @@ describe('Permissions', () => {
 		}
 		expect([...covered].sort()).toEqual(
 			Object.values(Role)
+				.filter(role => role !== Role.fullAccess)
 				.sort()
 		)
+	})
+	it('separates history reading, retention and trash even for delegated editors', async () => {
+		const path = '/api/history'
+		const cleanup = path + '/cleanup'
+		const reader = await create(['historyGet'])
+		const cleaner = await create(['historyDelete'])
+		const combined = await create(['historyGet', 'historyDelete'])
+		const operator = await create(['deleteMarkedForDeletion', 'userPut', 'userPost'])
+		const get = (url: string, token: string) => http().get(url).set('Authorization', token)
+		const clean = (token: string, body: object) => http().delete(cleanup).set('Authorization', token).send(body)
+		for (const token of [reader.token, combined.token, admin])
+			await get(path, token).expect(200)
+		for (const { token } of [operator, cleaner]) await get(path, token).expect(403)
+		for (const { token } of [reader, cleaner, combined]) {
+			await get('/api/delete-marked-for-deletion', token).expect(403)
+			await get(users, token).expect(403)
+		}
+		await http().post(users).set('Authorization', operator.token)
+			.send({ ...account(), roles: ['historyDelete'] }).expect(403)
+		await http().put(reader.url).set('Authorization', operator.token).send({ roles: [] }).expect(403)
+		const previous = await get(cleanup, cleaner.token).expect(200)
+		const old = await db.changeHistory.create({ data: {
+			label: 'test', objectId: randomUUID(), entity: 'breed', action: 'update',
+			changes: {}, actor: 'test', happenedAt: new Date('2020-01-01T00:00:00Z'),
+		} })
+		const { body } = await get(cleanup, cleaner.token).expect(200)
+		expect(Object.keys(body).sort()).toEqual(['before', 'count'])
+		expect(body.count).toBe(previous.body.count + 1)
+		await get(cleanup, combined.token).expect(200)
+		for (const { token } of [reader, operator]) {
+			await get(cleanup, token).expect(403)
+			await clean(token, body).expect(403)
+		}
+		await clean(cleaner.token, { ...body, before: new Date().toISOString() }).expect(400)
+		expect(await db.changeHistory.count({ where: { id: old.id } })).toBe(1)
+		await clean(cleaner.token, body).expect(200, { count: body.count })
+		expect(await db.changeHistory.count({ where: { id: old.id } })).toBe(0)
+		expect((await get(path + '?entity=retention', reader.token)).body.items[0])
+			.toMatchObject({ actorId: cleaner.body.id, changes: { deleted: body.count } })
+		await http().put(reader.url).set('Authorization', admin).send({ roles: [] }).expect(200)
+		await get(path, reader.token).expect(401)
+		await get(path, await login(reader.credentials)).expect(403)
 	})
 	it('requires breedPut to publish or clear photos', async () => {
 		const { token } = await create([Role.pricePut])

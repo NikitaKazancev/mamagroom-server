@@ -45,6 +45,8 @@ enum Role {
   procedurePut
   procedureDelete
   filePostPut
+  historyGet
+  historyDelete
 
   @@map("roles")
 }

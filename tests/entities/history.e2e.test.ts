@@ -153,6 +153,8 @@ describe('Change history', () => {
 		await execute({ ...preview, count: 25 }).expect(409)
 		await execute(preview).expect(200, { count: 26 })
 		expect(await db.changeHistory.count({ where: { id: recent.id } })).toBe(1)
+		// This boundary fixture ages past the cutoff as soon as the test finishes.
+		await db.changeHistory.delete({ where: { id: recent.id } })
 		expect((await list(filters)).body.items).toHaveLength(0)
 		expect((await list({ entity: 'retention' })).body.items[0]).toMatchObject({
 			actor: 'admin@example.test', changes: { deleted: 26, before: preview.before },
