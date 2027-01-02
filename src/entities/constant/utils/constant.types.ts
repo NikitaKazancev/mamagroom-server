@@ -2,6 +2,7 @@ const page = ['main-title', 'main-description']
 const section = [...page, 'about-us-title', 'about-us-description', 'values-title']
 
 export const constantNames: Record<string, readonly string[]> = {
+	messenger: ['telegram', 'whatsapp', 'max'],
 	studio: [
 		'title',
 		'accent',
@@ -61,6 +62,8 @@ export const constantNames: Record<string, readonly string[]> = {
 		'copy-selection',
 		'booking-link',
 		'telegram',
+		'whatsapp',
+		'max',
 		'booking-warning',
 		'visit-title',
 		'visit',

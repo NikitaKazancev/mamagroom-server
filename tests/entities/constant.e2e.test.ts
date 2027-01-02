@@ -102,11 +102,43 @@ describe('Constant API', () => {
 			changes,
 		])
 		const saved = await http().post(url).set('Authorization', admin)
-			.send({ ...data, valueEn: 'Choose a service and time in the booking form or message us on Telegram.' }).expect(201)
+			.send({ ...data, valueEn: original.defaultValueEn }).expect(201)
 		const again = await db.changeHistory.findFirstOrThrow({ where, orderBy: { id: 'desc' } })
 		expect(again.action).toBe('update')
 		expect(again.changes).not.toHaveProperty('value_en')
 		await http().delete(url).set('Authorization', admin).query({ ...label, expectedUpdatedAt: saved.body.updatedAt }).expect(200)
+	})
+	it('stores one exact HTTPS address per messenger, including query and fragment, with versioned clearing', async () => {
+		const type = 'messenger'
+		const key = { type, name: 'max' }
+		const rows = (await http().get(url).query({ type }).expect(200)).body
+		expect(rows).toMatchObject([
+			{ name: 'max', value: '', valueEn: null },
+			{ name: 'telegram', value: 'https://t.me/mamagroom', valueEn: null },
+			{ name: 'whatsapp', value: 'https://wa.me/79164842727', valueEn: null },
+		])
+		const token = await editor('constantPut')
+		const value = 'https://example.test/a%2Fb?msg=%D0%90&x=1&x=2#Part'
+		const draft = { ...key, value, expectedUpdatedAt: rows[0].updatedAt }
+		await http().put(url).send(draft).expect(401)
+		await http().put(url).set('Authorization', await editor('constantPost')).send(draft).expect(403)
+		await http().delete(url).set('Authorization', admin).query({ ...key, expectedUpdatedAt: rows[0].updatedAt }).expect(400)
+		await http().post(url).set('Authorization', admin).send({ ...key, value }).expect(400)
+		for (const bad of [' ', 'javascript:alert(1)', 'http://example.test', '//example.test', 'https://', 'https://a@b.test', 'https://a.test/ a', 'https://a.test/\n', 'https://a.test/' + 'a'.repeat(2048)]) {
+			await http().put(url).set('Authorization', token).send({ ...draft, value: bad }).expect(400)
+		}
+		await http().put(url).set('Authorization', token).send({ ...draft, valueEn: value }).expect(400)
+		const result = await http().put(url).set('Authorization', token).send(draft).expect(200)
+		expect(result.body).toMatchObject({ value, valueEn: null })
+		for (const language of ['ru', 'en']) {
+			expect((await http().get(url).query({ ...key, language })).body).toMatchObject([{ value }])
+		}
+		await http().put(url).set('Authorization', token).send({ ...draft, value: '' }).expect(409)
+		await http().put(url).set('Authorization', token)
+			.send({ ...key, value: '', expectedUpdatedAt: result.body.updatedAt }).expect(200)
+		expect(await db.changeHistory.findFirstOrThrow({
+			where: { entity: 'constant', objectId: 'messenger/max' }, orderBy: { id: 'desc' },
+		})).toMatchObject({ action: 'update', changes: { value: { before: value, after: '' } } })
 	})
 	it('checks review scores, fractions and whole counts', async () => {
 		for (const [name, value] of [

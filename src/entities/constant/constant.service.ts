@@ -21,6 +21,16 @@ function validateKey({ type, name }: ConstantFilterDto) {
 function validateConstant(data: ConstantDto) {
 	validateKey(data)
 	const { type, name, value } = data
+	if (type === 'messenger') {
+		if (data.valueEn !== undefined) throw new BadRequestException('Shared URL required')
+		if (value === '') return
+		const url = URL.parse(value)
+		if (value.length > 2048 || !/^https:\/\/[^/]/i.test(value) || /[\s\\\p{Cc}]/u.test(value) ||
+			!url || url.protocol !== 'https:' || url.username || url.password)
+			throw new BadRequestException('Expected an HTTPS URL without credentials')
+		return
+	}
+	if (!value.trim()) throw new BadRequestException('Non-empty value required')
 	if (type !== 'reviews' || name === 'title') {
 		if (!data.valueEn) throw new BadRequestException('Translation required')
 		return
@@ -47,6 +57,7 @@ export class ConstantService {
 		return this.repository.findMany(filter)
 	}
 	create(data: ConstantDto) {
+		if (data.type === 'messenger') throw new BadRequestException('Use PUT for messenger links')
 		validateConstant(data)
 		return this.write(this.repository.create(data))
 	}
@@ -55,6 +66,7 @@ export class ConstantService {
 		return this.write(this.repository.change(data))
 	}
 	delete(key: ConstantDimensionsDto) {
+		if (key.type === 'messenger') throw new BadRequestException('Clear the URL with PUT')
 		validateKey(key)
 		return this.write(this.repository.delete(key))
 	}

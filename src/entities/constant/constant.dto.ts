@@ -11,7 +11,6 @@ export class ConstantDimensionsDto extends Versioned {
 }
 export class ConstantDto extends ConstantDimensionsDto {
 	@IsString()
-	@Matches(/\S/)
 	declare value: string
 	@ValidateIf((_, v) => v !== undefined)
 	@IsString()
