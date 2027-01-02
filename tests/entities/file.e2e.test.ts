@@ -64,6 +64,8 @@ describe('Images', () => {
 				.expect(415)
 			expect(await readdir(join(root, 'breeds'))).toHaveLength(0)
 			const { body } = await pair().expect(200)
+			expect(await db.changeHistory.findFirst({ where: { entity: 'breed', objectId: breed.id, action: 'update' } }))
+				.toMatchObject({ actorId: expect.any(String), changes: { before_image: { after: expect.any(String) } } })
 			expect(body.beforeImage).toMatch(/^\/static\/breeds\/[a-f0-9-]+\.webp$/)
 			expect(body.beforeImage).not.toEqual(body.afterImage)
 			expect(
@@ -169,6 +171,8 @@ describe('Images', () => {
 		await upload(Buffer.from('invalid')).expect(415)
 		await http().get(url).query(key).expect(200, first.body)
 		const next = await upload(webp).expect(201)
+		expect(await db.changeHistory.findFirst({ where: { entity: 'background' }, orderBy: { id: 'desc' } }))
+			.toMatchObject({ actorId: expect.any(String), changes: { image: { before: first.body.fileUrl, after: next.body.fileUrl } } })
 		expect(next.body.fileUrl).not.toBe(first.body.fileUrl)
 		await http().get(url).query(key).expect(200, next.body)
 		expect((await readdir(folder())).sort()).toEqual([

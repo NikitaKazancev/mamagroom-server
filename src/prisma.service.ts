@@ -1,6 +1,7 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common'
 import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from '@prisma/client'
+import { Prisma, PrismaClient } from '@prisma/client'
+import { currentActor } from './history/actor'
 import { readFileSync } from 'node:fs'
 import { checkServerIdentity } from 'node:tls'
 
@@ -31,6 +32,18 @@ const transactionOptions = {
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+	// set_config(..., true) expires at commit/rollback, including on a pooled connection.
+	write<T>(
+		run: (tx: Prisma.TransactionClient) => Promise<T>,
+		options?: { isolationLevel?: Prisma.TransactionIsolationLevel }
+	) {
+		const actor = currentActor() ?? { source: 'registration' }
+		return this.$transaction(async tx => {
+			await tx.$queryRaw`SELECT set_config('mamagroom.actor', ${JSON.stringify(actor)}, true)`
+			return run(tx)
+		}, options)
+	}
+
 	constructor() {
 		super({
 			adapter: adapter(process.env.DATABASE_MAIN_URL),

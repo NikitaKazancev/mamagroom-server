@@ -1,0 +1,15 @@
+model ChangeHistory {
+  id         BigInt   @id @default(autoincrement())
+  happenedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("happened_at") @db.Timestamptz(3)
+  actorId    String?  @map("actor_id")
+  actor      String
+  entity     String
+  objectId   String   @map("object_id")
+  label      String
+  action     String
+  changes    Json
+
+  @@index([entity, objectId, id], map: "change_history_object_idx")
+  @@index([happenedAt], map: "change_history_time_idx")
+  @@map("change_history")
+}

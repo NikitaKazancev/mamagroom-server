@@ -4,6 +4,8 @@ import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promise
 import { join } from 'node:path'
 import { IMAGE_ROOT, type ImageFolder, type PagePath } from './utils/file.constants'
 import { encodeImage, imageUrl } from './utils/file.functions'
+import { PrismaService } from '../prisma.service'
+import { recordEvent } from '../history/history.service'
 
 function errorCode(error: unknown) {
 	return typeof error === 'object' && error !== null && 'code' in error
@@ -17,7 +19,7 @@ const legacy = /^main-bg(?:[-_][a-z0-9_-]+)?\.(?:webp|png|jpe?g|gif|avif)$/i
 @Injectable()
 export class FileService {
 	private readonly logger = new Logger(FileService.name)
-	constructor(@Inject(IMAGE_ROOT) private readonly root: string) {}
+	constructor(@Inject(IMAGE_ROOT) private readonly root: string, private readonly db: PrismaService) {}
 
 	async background(folder: PagePath) {
 		const dir = join(this.root, folder)
@@ -50,8 +52,19 @@ export class FileService {
 	}
 
 	async saveBackground(folder: PagePath, file: Express.Multer.File) {
-		await this.publish(folder, current, file)
-		return this.background(folder)
+		return this.db.$transaction(async tx => {
+			await tx.$queryRaw`SELECT 1::int FROM pg_advisory_xact_lock(hashtext(${folder})::bigint)`
+			const before = await this.background(folder)
+			await this.publish(folder, current, file, async temp => {
+				const info = await stat(temp, { bigint: true })
+				const after = `/static/${folder}/${current}?v=${info.mtimeNs}`
+				await recordEvent(tx, {
+					entity: 'background', objectId: folder, label: folder,
+					action: before ? 'update' : 'create', changes: { image: { before, after } },
+				})
+			})
+			return this.background(folder)
+		})
 	}
 
 	async withImage<T extends { imageName?: string | null }>(
@@ -93,7 +106,8 @@ export class FileService {
 	private async publish(
 		folder: PagePath | ImageFolder,
 		name: string,
-		file: Express.Multer.File
+		file: Express.Multer.File,
+		beforePublish?: (path: string) => Promise<void>
 	) {
 		const bytes = await encodeImage(file)
 		const dir = join(this.root, folder)
@@ -101,6 +115,7 @@ export class FileService {
 		try {
 			await mkdir(dir, { recursive: true })
 			await writeFile(temp, bytes, { flag: 'wx' })
+			await beforePublish?.(temp)
 			await rename(temp, join(dir, name))
 		} catch (error) {
 			await this.discard(temp)

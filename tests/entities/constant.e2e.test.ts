@@ -77,11 +77,16 @@ describe('Constant API', () => {
 		await http().post(url).set('Authorization', admin).send(label).expect(400)
 		await http().post(url).set('Authorization', admin).send({ ...data, type: 'home-page' }).expect(400)
 		const created = await http().post(url).set('Authorization', admin).send(data).expect(201)
+		const where = { entity: 'constant', objectId: 'studio/booking-note' }
+		expect(await db.changeHistory.findFirst({ where, orderBy: { id: 'desc' } })).toMatchObject({
+			actorId: expect.any(String), changes: { value: { after: 'Запись' }, value_en: { after: 'Book' } },
+		})
 		for (const [language, value] of [['ru', data.value], ['en', data.valueEn]]) {
 			const { body } = await http().get(url).query({ ...label, language }).expect(200)
 			expect(body).toEqual([expect.objectContaining({ ...label, value })])
 		}
 		await http().delete(url).set('Authorization', admin).query({ ...label, expectedUpdatedAt: created.body.updatedAt }).expect(200)
+		expect(await db.changeHistory.findMany({ where })).toMatchObject([{ action: 'delete', changes: {} }])
 	})
 	it('checks review scores, fractions and whole counts', async () => {
 		for (const [name, value] of [

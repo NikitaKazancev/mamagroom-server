@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { createHash } from 'node:crypto'
 import { PrismaService } from './prisma.service'
+import { recordEvent } from './history/history.service'
 
 async function plan(tx: Prisma.TransactionClient) {
 	const select = { id: true, updatedAt: true }
@@ -38,6 +39,12 @@ export class PurgeService {
 			await tx.procedure.deleteMany({ where })
 			await tx.breed.deleteMany({ where })
 			await tx.user.deleteMany({ where })
+			const { dependentPrices, price, ...others } = snapshot.counts
+			const totals = { ...others, price: price + dependentPrices }
+			await recordEvent(tx, {
+				entity: 'purge', action: 'purge', objectId: 'trash', label: 'Очистка корзины',
+				changes: Object.fromEntries(Object.entries(totals).filter(([, count]) => count > 0)),
+			})
 			return snapshot
 		}, { isolationLevel: 'Serializable' })
 	}

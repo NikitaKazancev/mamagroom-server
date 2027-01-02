@@ -19,22 +19,22 @@ export class ConstantRepository {
 	}
 
 	create(dto: ConstantDto) {
-		return this.db.constant.create({ data: createFields(dto) })
+		return this.db.write(tx => tx.constant.create({ data: createFields(dto) }))
 	}
 
 	change({ type, name, value, valueEn, expectedUpdatedAt }: ConstantDto) {
 		if (!expectedUpdatedAt) throw new BadRequestException('Version required')
 		const updatedAt = new Date(expectedUpdatedAt)
-		return checked(expectedUpdatedAt, this.db.constant.update({
+		return checked(expectedUpdatedAt, this.db.write(tx => tx.constant.update({
 			where: { type_name: { type, name }, updatedAt },
 			data: { value, valueEn, updatedAt: new Date(Math.max(Date.now(), updatedAt.getTime() + 1)) },
-		}))
+		})))
 	}
 
 	delete({ type, name, expectedUpdatedAt }: ConstantDimensionsDto) {
 		if (!expectedUpdatedAt) throw new BadRequestException('Version required')
-		return checked(expectedUpdatedAt, this.db.constant.delete({
+		return checked(expectedUpdatedAt, this.db.write(tx => tx.constant.delete({
 			where: { type_name: { type, name }, updatedAt: new Date(expectedUpdatedAt) },
-		}))
+		})))
 	}
 }

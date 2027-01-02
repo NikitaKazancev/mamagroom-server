@@ -25,7 +25,7 @@ export class ProcedureRepository {
 	}
 
 	create(procedure: ProcedureDto) {
-		return this.prisma.procedure.create({ data: createFields(procedure) })
+		return this.prisma.write(tx => tx.procedure.create({ data: createFields(procedure) }))
 	}
 
 	change(id: string, data: ProcedureDto) {
@@ -35,11 +35,11 @@ export class ProcedureRepository {
 	}
 
 	markToDelete(id: string) {
-		return this.prisma.procedure.update({
+		return this.prisma.write(tx => tx.procedure.update({
 			where: {
 				id,
 			},
 			data: { isDeleted: true },
-		})
+		}))
 	}
 }

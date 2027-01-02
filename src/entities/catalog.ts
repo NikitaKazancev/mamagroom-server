@@ -55,7 +55,7 @@ export function serialWrite<T>(
 	group: 'prices',
 	write: (tx: Prisma.TransactionClient) => Promise<T>
 ) {
-	return db.$transaction(
+	return db.write(
 		async (tx) => {
 			const key = 'mamagroom:' + group
 			await tx.$queryRaw`SELECT 1::int AS locked FROM pg_advisory_xact_lock(hashtext(${key})::bigint)`

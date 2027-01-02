@@ -31,7 +31,7 @@ export class UserRepository {
 	}
 
 	create(data: UserDto) {
-		return this.prisma.user.create({ data, select: publicUser })
+		return this.prisma.write(tx => tx.user.create({ data, select: publicUser }))
 	}
 
 	change(
@@ -40,7 +40,7 @@ export class UserRepository {
 		authorize: (roles: Role[]) => void,
 		expectedUpdatedAt?: string
 	) {
-		return this.prisma.$transaction(
+		return this.prisma.write(
 			async tx => {
 				const current = await tx.user.findUniqueOrThrow({
 					where: { id },

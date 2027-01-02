@@ -29,7 +29,7 @@ export class BreedRepository {
 	}
 
 	create(breed: BreedDto) {
-		return this.prisma.breed.create({ data: createFields(breed) })
+		return this.prisma.write(tx => tx.breed.create({ data: createFields(breed) }))
 	}
 
 	change(id: string, data: BreedDto) {
@@ -45,15 +45,15 @@ export class BreedRepository {
 	) {
 		return checked(
 			expectedUpdatedAt,
-			this.prisma.breed.update(editFields(id, { ...work, expectedUpdatedAt }))
+			this.prisma.write(tx => tx.breed.update(editFields(id, { ...work, expectedUpdatedAt })))
 		)
 	}
 	markToDelete(id: string) {
-		return this.prisma.breed.update({
+		return this.prisma.write(tx => tx.breed.update({
 			where: {
 				id,
 			},
 			data: { isDeleted: true },
-		})
+		}))
 	}
 }

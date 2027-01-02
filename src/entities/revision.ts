@@ -49,7 +49,7 @@ export class CatalogRecovery {
 		id: string, { expectedUpdatedAt }: Restore) {
 		const where = { id, updatedAt: new Date(expectedUpdatedAt), isDeleted: true }
 		const data = { isDeleted: false }
-		const result = await this.db.$transaction(async tx => {
+		const result = await this.db.write(async tx => {
 			switch (model) {
 				case 'price':
 					return tx.price.updateMany({ where: { ...where, breed: { isDeleted: false }, procedure: { isDeleted: false } }, data })

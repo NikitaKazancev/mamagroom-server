@@ -76,9 +76,9 @@ describe('Permissions', () => {
 					const fn = metatype.prototype[name]
 					const method = RequestMethod[Reflect.getMetadata(METHOD_METADATA, fn)]
 					if (!method) continue
-					if (method === 'GET' && path !== 'users') continue
+					if (method === 'GET' && path !== 'users' && path !== 'history') continue
 					const expected =
-						path === 'files'
+						path === 'history' ? 'fullAccess' : path === 'files'
 							? 'filePostPut'
 							: Reflect.getMetadata(PATH_METADATA, fn) === 'delete-marked-for-deletion'
 								? 'deleteMarkedForDeletion'
@@ -91,7 +91,6 @@ describe('Permissions', () => {
 		}
 		expect([...covered].sort()).toEqual(
 			Object.values(Role)
-				.filter(r => r !== Role.fullAccess)
 				.sort()
 		)
 	})

@@ -90,9 +90,9 @@ export class PriceRepository {
 	}
 
 	markToDelete(id: string) {
-		return this.prisma.price.update({
+		return this.prisma.write(tx => tx.price.update({
 			where: { id },
 			data: { isDeleted: true },
-		})
+		}))
 	}
 }

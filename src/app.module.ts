@@ -1,4 +1,8 @@
 import { PurgeService } from './purge.service'
+import { APP_INTERCEPTOR } from '@nestjs/core'
+import { ActorInterceptor } from './history/actor'
+import { HistoryController } from './history/history.controller'
+import { HistoryService } from './history/history.service'
 import { validateEnvironment } from './config'
 import { PrismaModule } from './prisma.module'
 import { Module } from '@nestjs/common'
@@ -41,7 +45,7 @@ import { FileModule } from './file/file.module'
 		AuthModule,
 		UserModule,
 	],
-	providers: [PurgeService],
-	controllers: [AppController],
+	providers: [PurgeService, HistoryService, { provide: APP_INTERCEPTOR, useClass: ActorInterceptor }],
+	controllers: [AppController, HistoryController],
 })
 export class AppModule {}

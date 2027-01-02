@@ -54,16 +54,17 @@ export class AuthService {
 		if (!profile?.oauthIdentity) throw new UnauthorizedException()
 		// Never link an existing password account using only a matching email.
 		try {
-			const user = await this.db.user.upsert({
+			const password = await hash(randomBytes(32))
+			const user = await this.db.write(tx => tx.user.upsert({
 				where: { oauthIdentity: profile.oauthIdentity },
 				create: {
 					...profile,
-					password: await hash(randomBytes(32)),
+					password,
 					roles: [],
 				},
 				update: {},
 				select: publicUser,
-			})
+			}))
 			if (user.isDeleted) throw new UnauthorizedException()
 			return this.issue(user)
 		} catch (error) {
