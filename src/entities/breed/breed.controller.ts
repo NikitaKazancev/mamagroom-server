@@ -70,12 +70,6 @@ export class BreedController {
 	) {
 		return this.service.work(id, dto, images)
 	}
-	@Put(':id/work/clear')
-	@Auth(Role.breedPut)
-	clear(@Param('id') id: string, @Body() dto: Restore) {
-		return this.service.clear(id, dto.expectedUpdatedAt)
-	}
-
 	@Put(':id/restore')
 	@Auth(Role.breedPut)
 	restore(@Param('id') id: string, @Body() dto: Restore) {

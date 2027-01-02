@@ -47,25 +47,16 @@ export class BreedService {
 		} = {}
 	) {
 		const { expectedUpdatedAt, workText, workTextEn } = dto
-		const save = (beforeImage?: string, afterImage?: string) =>
-			this.repository
-				.saveWork(id, expectedUpdatedAt, {
-					...(beforeImage && afterImage ? { beforeImage, afterImage } : {}),
-					workText,
-					workTextEn,
-				})
-				.then(present)
-		const before = images.before?.[0],
-			after = images.after?.[0]
-		if (before && after) return this.files.withPair(before, after, save)
-		if (before || after) throw new BadRequestException('Both photos required')
-		return save()
-	}
-	clear(id: string, version: string) {
-		return this.repository.saveWork(id, version, {
-			beforeImage: null,
-			afterImage: null,
-		})
+		const before = images.before?.[0]
+		const after = images.after?.[0]
+		if (!!before !== !!after) {
+			const current = await this.repository.findById(id)
+			if (!current?.beforeImage || !current.afterImage)
+				throw new BadRequestException('Both photos required for the first pair')
+		}
+		return this.files.withPair(before, after, photos =>
+			this.repository.saveWork(id, expectedUpdatedAt, { ...photos, workText, workTextEn }).then(present)
+		)
 	}
 	delete(id: string) {
 		return this.repository.markToDelete(id).then(present)

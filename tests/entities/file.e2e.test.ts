@@ -41,7 +41,7 @@ describe('Images', () => {
 		await app.close()
 		await rm(root, { recursive: true, force: true })
 	})
-	it('publishes the two photos together and rejects incomplete or stale work', async () => {
+	it('requires an initial pair and permits independent replacements with revision checks', async () => {
 		const breed = await db.breed.create({ data: { name: randomUUID(), nameEn: randomUUID() } })
 		const url = '/api/breeds/' + breed.id + '/work'
 		const square = await sharp(webp).resize(320, 320).webp().toBuffer()
@@ -91,23 +91,30 @@ describe('Images', () => {
 				})
 				.expect(200)
 			expect(updated.body.beforeImage).toBe(body.beforeImage)
-			const clear = await http()
-				.put(url + '/clear')
-				.set('Authorization', admin)
-				.send({ expectedUpdatedAt: updated.body.updatedAt })
-				.expect(200)
-			expect(clear.body).toMatchObject({
-				beforeImage: null,
-				afterImage: null,
-				workText: 'Описание',
-				workTextEn: 'Note',
+			const replace = (version: string, side: 'before' | 'after') =>
+				http().put(url).set('Authorization', admin)
+					.field('expectedUpdatedAt', version)
+					.field('workText', 'Описание')
+					.field('workTextEn', 'Note')
+					.attach(side, square, 'new.webp')
+			const first = (await replace(updated.body.updatedAt, 'before').expect(200)).body
+			expect(first.beforeImage).not.toEqual(body.beforeImage)
+			expect(first.afterImage).toBe(body.afterImage)
+			await replace(updated.body.updatedAt, 'after').expect(409)
+			expect(await readdir(join(root, 'breeds'))).toHaveLength(3)
+			const second = (await replace(first.updatedAt, 'after').expect(200)).body
+			expect(second.beforeImage).toBe(first.beforeImage)
+			expect(second.afterImage).not.toEqual(first.afterImage)
+			const last = await db.changeHistory.findFirst({
+				where: { entity: 'breed', objectId: breed.id }, orderBy: { id: 'desc' },
 			})
-			const textOnly = { expectedUpdatedAt: clear.body.updatedAt, workText: 'Уход' }
+			expect(Object.keys(last!.changes!)).toEqual(['after_image'])
+			const textOnly = { expectedUpdatedAt: second.updatedAt, workText: 'Уход' }
 			await http().put(url).set('Authorization', admin).send(textOnly).expect(400)
 			const rules = { ...textOnly, workTextEn: 'Care' }
 			await http().put(url).send(rules).expect(401)
 			const edited = await http().put(url).set('Authorization', admin).send(rules).expect(200)
-			expect(edited.body).toMatchObject({ workText: 'Уход', workTextEn: 'Care', beforeImage: null })
+			expect(edited.body).toMatchObject({ workText: 'Уход', workTextEn: 'Care', beforeImage: first.beforeImage, afterImage: second.afterImage })
 			await http().put(url).set('Authorization', admin).send(rules).expect(409)
 		} finally {
 			await db.breed.delete({ where: { id: breed.id } })

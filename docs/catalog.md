@@ -12,7 +12,7 @@
 | procedures | name, nameEn | В API также есть необязательные description и descriptionEn. |
 | prices | breedId, procedureId, weight, maxWeight, time, price, priceFrom, billingMinutes | Сумма, период оплаты, вес и длительность общие. Фильтры breedId, procedureId, weight и time. |
 
-Название на каждом языке обязательно. Обновляй обе версии за один PUT с expectedUpdatedAt из предыдущего ответа. При конфликте 409 перечитай запись и сравни с черновиком. Для `PUT /api/breeds/{id}/work` передай краткие правила стрижки workText, workTextEn и expectedUpdatedAt. При первой публикации или замене приложи сразу два файла before и after. При правке текста пропусти оба. Снятие публикации через `PUT /api/breeds/{id}/work/clear` с expectedUpdatedAt снимает пару на обоих языках и сохраняет правила. Колонки work_title и work_title_en оставлены для совместимости при откате. Новые записи их не используют.
+Название на каждом языке обязательно. Обновляй обе версии за один PUT с expectedUpdatedAt из предыдущего ответа. При конфликте 409 перечитай запись и сравни с черновиком. Для `PUT /api/breeds/{id}/work` передай краткие правила стрижки workText, workTextEn и expectedUpdatedAt. У породы одна пара фотографий сразу для обоих языков. Для первой пары приложи before и after, затем можно заменить любую сторону отдельно. При правке текста пропусти оба файла. Колонки work_title и work_title_en оставлены для совместимости при откате. Новые записи их не используют.
 
 ## Публикация и цены
 

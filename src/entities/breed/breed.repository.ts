@@ -41,7 +41,7 @@ export class BreedRepository {
 	saveWork(
 		id: string,
 		expectedUpdatedAt: string,
-		work: Partial<Pick<Breed, 'beforeImage' | 'afterImage' | 'workText' | 'workTextEn'>>
+		work: Pick<Breed, 'workText' | 'workTextEn'> & { beforeImage?: string; afterImage?: string }
 	) {
 		return checked(
 			expectedUpdatedAt,

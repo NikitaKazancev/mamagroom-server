@@ -138,13 +138,10 @@ describe('Permissions', () => {
 		await get(path, reader.token).expect(401)
 		await get(path, await login(reader.credentials)).expect(403)
 	})
-	it('requires breedPut to publish or clear photos', async () => {
+	it('requires breedPut for photos and has no separate unpublish action', async () => {
 		const { token } = await create([Role.pricePut])
-		for (const op of ['work', 'work/clear'])
-			await http()
-				.put('/api/breeds/demo/' + op)
-				.set('Authorization', token)
-				.expect(403)
+		await http().put('/api/breeds/demo/work').set('Authorization', token).expect(403)
+		await http().put('/api/breeds/demo/work/clear').set('Authorization', admin).expect(404)
 	})
 	it('protects the last active administrator even during concurrent changes', async () => {
 		const other = await create(['fullAccess', 'userGet'])

@@ -85,20 +85,22 @@ export class FileService {
 	}
 
 	async withPair<T>(
-		before: Express.Multer.File,
-		after: Express.Multer.File,
-		save: (first: string, second: string) => Promise<T>
+		before: Express.Multer.File | undefined,
+		after: Express.Multer.File | undefined,
+		save: (photos: { beforeImage?: string; afterImage?: string }) => Promise<T>
 	) {
-		const first = randomUUID() + '.webp'
-		const second = randomUUID() + '.webp'
-		await this.publish('breeds', first, before)
+		const photos: { beforeImage?: string; afterImage?: string } = {}
 		try {
-			await this.publish('breeds', second, after)
-			return await save(first, second)
+			for (const [key, file] of [['beforeImage', before], ['afterImage', after]] as const) {
+				if (!file) continue
+				const name = randomUUID() + '.webp'
+				await this.publish('breeds', name, file)
+				photos[key] = name
+			}
+			return await save(photos)
 		} catch (error) {
-			await Promise.all(
-				[first, second].map(name => this.discard(join(this.root, 'breeds', name)))
-			)
+			// A stale edit must never discard the existing half of the pair.
+			await Promise.all(Object.values(photos).map(name => this.discard(join(this.root, 'breeds', name))))
 			throw error
 		}
 	}

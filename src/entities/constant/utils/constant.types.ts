@@ -48,7 +48,6 @@ export const constantNames: Record<string, readonly string[]> = {
 		'before',
 		'after',
 		'slide',
-		'example-note',
 		'example-text',
 		'no-photos',
 		'back-prices',
