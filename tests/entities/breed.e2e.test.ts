@@ -42,7 +42,7 @@ describe('Breed (e2e)', () => {
 			.send(data)
 			.expect(201)
 		id = res.body.id
-		expect(res.body).toMatchObject(data)
+		expect(res.body).toMatchObject({ ...data, generalOrder: null, preferred: false })
 	})
 
 	it('/breeds/id (PUT) с неверным токеном', async () => {
